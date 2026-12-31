@@ -1,0 +1,24 @@
+name: docs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  planning-pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Required planning files exist
+        run: |
+          test -f README.md
+          test -f LICENSE
+          test -f docs/00_START_HERE.md
+          test -f docs/01_PRD_Product_Requirements.md
+          test -f docs/02_FRD_Functional_Requirements.md
+          test -f docs/04_SCOPELOCK_AND_MILESTONES.md
+          test -f docs/05_RISK_REGISTER.md
+          test -f docs/10_PLAIN_LANGUAGE_FACTS.md
+          test -f docs/11_KEEP_IT_SIMPLE.md
+          test -f pseudocode/00_PLAIN_LANGUAGE_FLOW.md

@@ -46,7 +46,7 @@ Keep a private page for each issue. For every item, write what it may show, who 
 
 For a pending disability claim, use [VA's evidence submission instructions](https://www.va.gov/disability/upload-supporting-evidence/) or ask your accredited representative for help. Keep confirmation and a copy. If VA requests information, follow the notice. For standard claims VA describes a one-year evidence period but can decide earlier. Send available information promptly. For a review or appeal, check the permitted evidence and timing first. Access to an upload button does not mean the reviewer can consider the document.
 
-[VA describes what happens after filing.](https://www.va.gov/disability/after-you-file-claim/) A claim can return to evidence gathering if additional records are needed. Some claims can be reviewed from existing records. Others need one or more exams. Keep your contact details current and respond to any [claim exam notice](APPOINTMENT.md). You can [track the claim](https://www.va.gov/claim-or-appeal-status/) or call **800-827-1000**.
+[VA describes what happens after filing.](https://www.va.gov/disability/after-you-file-claim/) A claim can return to evidence gathering if additional records are needed. Some claims can be reviewed from existing records. Others need one or more exams. Keep your contact details current and respond to any [claim exam notice](APPOINTMENT.md). You can [track the claim](https://www.va.gov/claim-or-appeal-status/) or call the VA benefits number on [VA's contact page](https://www.va.gov/contact-us/).
 
 ## When a decision arrives
 

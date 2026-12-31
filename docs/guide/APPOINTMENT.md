@@ -10,7 +10,7 @@
 
 **Is it a meeting with a representative?** Have the letter, any response date and a list of available or missing records handy. Ask what VA is trying to establish and which office should receive each item. [Find free, accredited help.](README.md#finding-free-help)
 
-**Unsure?** Call the office on the letter. Ask, “What kind of visit is this? Which condition or issue is it for? What should I bring?” If you doubt the notice is genuine, [verify it with VA](https://benefits.va.gov/BENEFITS/fraud-prevention.asp) at **800-827-1000**.
+**Unsure?** Call the office on the letter. Ask, “What kind of visit is this? Which condition or issue is it for? What should I bring?” If you doubt the notice is genuine, [verify it with VA](https://benefits.va.gov/BENEFITS/fraud-prevention.asp) using the benefits number on [VA's contact page](https://www.va.gov/contact-us/).
 
 ## Confirm a claim exam
 
@@ -104,4 +104,4 @@ ____________________________________________________________________
 
 **Next step, who will do it and when** _________________________________
 
-For VA benefits questions call **800-827-1000**. [Free accredited help](README.md#finding-free-help) is available.
+For VA benefits questions, use the number on [VA's contact page](https://www.va.gov/contact-us/). [Free accredited help](README.md#finding-free-help) is available.

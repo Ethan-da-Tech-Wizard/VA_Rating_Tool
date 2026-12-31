@@ -17,7 +17,7 @@
 
 ## Finding free help
 
-Call **800-827-1000** for VA benefits help. Telephone relay users can call **711**. Ask where to find a local accredited Veterans Service Organization (VSO) representative. You can also [search VA's directory](https://www.va.gov/get-help-from-accredited-representative/find-rep/) or use [VA's contact page](https://www.va.gov/contact-us/).
+Call the VA benefits number on [VA's contact page](https://www.va.gov/contact-us/). Telephone relay users can call **711**. Ask where to find a local accredited Veterans Service Organization (VSO) representative. You can also [search VA's directory](https://www.va.gov/get-help-from-accredited-representative/find-rep/).
 
 One way to start the call is to say, “I have a VA disability letter. Can you help me understand what kind of appointment or decision it is and what I need to do next?” Keep the letter handy.
 
