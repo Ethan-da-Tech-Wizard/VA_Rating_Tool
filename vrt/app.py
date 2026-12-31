@@ -2,8 +2,9 @@
 # PROGRAM:       vrt/app.py - Local percent check
 # PROGRAMMER:    Magi 1 (grok)
 # LAST MODIFIED: 2026-12-31
-# PURPOSE:       Serve the percent check on 127.0.0.1 only. The helper is not
-#                on this page. Gemini is not on this computer. No notes are saved.
+# PURPOSE:       Serve the percent check on 127.0.0.1 only. Any veteran or
+#                person still serving can use it. Vietnam is one path, not the door.
+#                The helper is not on this page. Gemini is not on this computer.
 # ==============================================================================
 """Local percent-check page for one computer.
 
@@ -22,8 +23,8 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
-from vrt.engine import screen_presumptives
 from vrt.guides import REQUIRED_TITLES, load_spoken_guides
+from vrt.service_paths import PATH_CHOICES, PLACE_CHOICES, explain_service
 from vrt.smc_and_presumptives import screen_smc_and_itf
 from vrt.va_math import Disability, calculate_va_rating
 
@@ -38,17 +39,8 @@ _LIMBS = {
 }
 # Percents the rating schedule uses for this screen.
 _PERCENTS = {0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100}
-# Places the presumptive screen knows. The labels are what the person reads.
-_PLACES = {
-    "": "I am not checking a place",
-    "vietnam": "Vietnam",
-    "thailand": "Thailand",
-    "laos": "Laos",
-    "cambodia_mimot_krek": "Cambodia (Mimot or Krek)",
-    "guam_american_samoa": "Guam or American Samoa",
-    "johnston_atoll": "Johnston Atoll",
-    "korean_dmz": "Korean DMZ",
-}
+# Service paths and places live in vrt.service_paths. Vietnam is not the only path.
+# The anyone path ignores a leftover place so the percent check is never blocked.
 _ROW_COUNT = 6
 
 # Locked percents this page must keep. They come from the printed VA sections.
@@ -160,18 +152,29 @@ def _disabilities_from_rows(rows: list[dict[str, Any]]) -> list[Disability]:
     return items
 
 
-def _notes_for(items: list[Disability], flags: dict[str, Any], place: str, start: str, end: str) -> list[str]:
+def _notes_for(
+    items: list[Disability],
+    flags: dict[str, Any],
+    place: str,
+    start: str,
+    end: str,
+    path: str = "anyone",
+) -> list[str]:
     """Collect the plain sentences under the big percent.
 
     Args:
         items: Disabilities already checked.
         flags: Intent-to-file and daily-help answers.
-        place: Presumptive location key, or empty.
+        place: Place key, or empty. Ignored when the path is anyone.
         start: ISO start date, or empty.
         end: ISO end date, or empty.
+        path: Service-path key. Empty means anyone, any era.
 
     Returns:
         Sentences. None of them contain a dollar amount.
+
+    Raises:
+        ValueError: A chosen path has one date, or the dates run backwards.
     """
     result = calculate_va_rating(items)
     notes = [
@@ -182,26 +185,15 @@ def _notes_for(items: list[Disability], flags: dict[str, Any], place: str, start
     # SMC and intent-to-file reminders. The screener must not invent dollars.
     for alert in screen_smc_and_itf(items, flags):
         notes.append(f"{alert.title}. {alert.plain_english_summary}")
-    if place:
-        # Dates are required once a place is chosen. A guess is not a service date.
-        if not start or not end:
-            raise ValueError("Add the dates you were in that place.")
-        match = screen_presumptives(place, date.fromisoformat(start), date.fromisoformat(end))
-        if match is None:
-            notes.append(
-                "Those dates do not fall inside the window this program has for that place. "
-                "This is not a denial. Ask a service officer."
-            )
-        else:
-            shown = ", ".join(match.conditions[:8])
-            notes.append(
-                f"The statute list for that place includes: {shown}. "
-                f"Source: {match.citation}. A match is not a grant."
-            )
-            notes.append(
-                "Hypertension and MGUS are in 38 U.S.C. § 1116(a)(2). "
-                "The August 27, 2026 regulation text does not print those two names. They still count."
-            )
+    chosen = path or "anyone"
+    # The anyone path is the door. A leftover place must not block the percent.
+    if chosen == "anyone":
+        notes.extend(explain_service("anyone"))
+    else:
+        # Half-filled dates are an error. Both blank is allowed. The path module decides.
+        start_date = date.fromisoformat(start) if start else None
+        end_date = date.fromisoformat(end) if end else None
+        notes.extend(explain_service(chosen, place, start_date, end_date))
     # A dollar sign would mean a hardcoded pay table. Stop rather than show it.
     for line in notes:
         if "$" in line:
@@ -246,9 +238,14 @@ def _page(token: str, guides: dict[str, str], message: str = "", notes: list[str
             f"<label>Body area, if you know it <input name=\"body_{number}\" maxlength=\"40\"></label>"
             "</p>"
         )
+    # Path first, then place. The first path needs no country and no era.
+    path_options = "".join(
+        f'<option value="{html.escape(key)}">{html.escape(label)}</option>'
+        for key, label in PATH_CHOICES
+    )
     place_options = "".join(
         f'<option value="{html.escape(key)}">{html.escape(label)}</option>'
-        for key, label in _PLACES.items()
+        for key, label in PLACE_CHOICES
     )
     # The result is a list of sentences. The big percent is the first sentence.
     note_html = ""
@@ -282,13 +279,15 @@ button {{ padding: 0.4rem 0.8rem; }}
 {problem}
 {note_html}
 <h2>Check my percents</h2>
+<p><strong>This check is for anyone who served, or is still serving.</strong> You do not have to have served in Vietnam. Women and men use the same check. The National Guard and the Reserve use the same check. Pick a service path only if you want that list.</p>
 <p>{percent_guide}</p>
 <form method="post" action="/">
 <input type="hidden" name="token" value="{html.escape(token)}">
 {''.join(rows_html)}
 <p><label><input type="checkbox" name="has_intent" value="yes"> I already filed an intent to file</label></p>
 <p><label><input type="checkbox" name="needs_help" value="yes"> I need regular help with dressing, bathing, eating, or staying safe</label></p>
-<p><label>Place, if you want the presumptive list <select name="place">{place_options}</select></label></p>
+<p><label>Service path <select name="path">{path_options}</select></label></p>
+<p><label>Place, if this path uses one <select name="place">{place_options}</select></label></p>
 <p><label>There from <input type="date" name="start"></label> <label>until <input type="date" name="end"></label></p>
 <p><button type="submit">Check my percents</button></p>
 </form>
@@ -323,7 +322,7 @@ if (!quiet.checked) speakWelcome();
 # A bad token returns a sentence, not a stack trace.
 # A blank form returns "Type at least one condition."
 # Dates use the ISO calendar input. A backwards range is an error from the screener.
-# Place with no dates asks for the dates instead of guessing a service window.
+# A service path with one date asks for both dates. The anyone path ignores a place.
 # The status route stays OFFLINE_ONLY until a helper exists.
 # Guide audio is the computer voice in the browser. This server does not ship a voice file.
 # Lessac stays out. Piper is not bundled on this page.
@@ -388,6 +387,7 @@ def create_app() -> FastAPI:
                 str(payload.get("place") or ""),
                 str(payload.get("start") or ""),
                 str(payload.get("end") or ""),
+                str(payload.get("path") or "anyone"),
             )
         except (ValueError, TypeError) as exc:
             return _error("bad_input", str(exc), "You can change the numbers and check again. Nothing was saved.")
@@ -424,6 +424,7 @@ def create_app() -> FastAPI:
                 str(form.get("place") or ""),
                 str(form.get("start") or ""),
                 str(form.get("end") or ""),
+                str(form.get("path") or "anyone"),
             )
             message = ""
         except (ValueError, TypeError) as exc:

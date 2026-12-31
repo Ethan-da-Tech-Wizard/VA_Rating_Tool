@@ -1,7 +1,7 @@
 # 08. VA Domain Literature & Regulatory Reference — VA Rating Tool (`VRT`)
 
 **Document ID:** `VRT-DOMAIN-008`  
-**Verification:** All CFR citations, dates, and rules below are verified against official `ecfr.gov` and `va.gov` sources as of `2026-12-31`.
+**Verification:** Section 1 is exam-conduct literature. Section 2 is what the percent page is allowed to say, checked against eCFR title 38, issue 2026-08-27, and 38 U.S.C. § 1116. A public VA page can name more. A missing name is not a no.
 
 ---
 
@@ -34,22 +34,22 @@
 
 ---
 
-## 2. All-Era & Active-Duty Pathways (Every Veteran & Service Member)
+## 2. What the percent page is allowed to say
 
-VRT supports **every era and service status**, not only Vietnam veterans:
+The percent check is for anyone who served, or is still serving, in any branch. That includes the Army, Navy, Marine Corps, Air Force, Space Force, Coast Guard, National Guard, and Reserve. Women and men use the same check. You do not have to have served in Vietnam. A person still serving can check percents. Filing while still serving follows different rules. This program does not file. The August 27, 2026 issue of title 38, parts 3 and 4, does not print the words "benefits delivery at discharge." The page does not invent a day count.
 
-1. **Active-Duty Service Members — Benefits Delivery at Discharge (BDD, 38 CFR §§ 3.303, 3.400(b)(2)):**
-   - File **180 to 90 days** before separation with complete **Service Treatment Records (STRs)** and **Separation Health Assessment (SHA) Part A**, and stay available for VA exams within **45 days**. Filing in-service avoids post-discharge nexus hurdles and sets the effective date to the **day after separation**.
-2. **1-Year Post-Separation Chronic Diseases (38 CFR §§ 3.307(a)(3), 3.309(a); 38 U.S.C. § 1112(a)(1)):**
-   - With ≥90 days continuous active service, **41 chronic diseases** (including hypertension, arthritis, diabetes, peptic ulcers, endocarditis, nephritis) are presumed service-connected if ≥10% disabling within **1 year** of discharge (3 years for TB/Hansen's, 7 years for MS, any time for ALS under `§ 3.318`).
-3. **Vietnam-Era / Agent Orange Presumptives (38 U.S.C. § 1116; 38 CFR §§ 3.307(a)(6), 3.309(e)):**
-   - Qualifying locations: **Republic of Vietnam** (incl. Blue Water Navy), **Thailand**, **Laos**, **Cambodia (Mimot/Krek)**, **Guam/American Samoa**, **Johnston Atoll**, **Korean DMZ**. Conditions include **Hypertension (PACT Act)**, **MGUS (PACT Act)**, Type 2 Diabetes, Ischemic Heart Disease, Hypothyroidism, Parkinson's, and listed cancers. *(Note: PACT Act additions are in 38 U.S.C. § 1116 and va.gov even where ecfr.gov § 3.309(e) XML lags.)*
-4. **Gulf War & Post-9/11 PACT Act (38 U.S.C. §§ 1117, 1119, 1120; 38 CFR §§ 3.317, 3.320, 3.320a, 3.320b):**
-   - **Track A (`§ 3.317`):** Undiagnosed illnesses, **MUCMIs** (Chronic Fatigue Syndrome, Fibromyalgia, IBS/FGIDs), and 9 infectious diseases for Southwest Asia + Afghanistan/Israel/Egypt/Turkey/Syria/Jordan (≥Aug 2, 1990).
-   - **Track B (`§§ 3.320, 3.320a, 3.320b`):** Burn pit / toxic exposure across Southwest Asia, Somalia (≥Aug 2, 1990) and Afghanistan, Djibouti, Egypt, Jordan, Lebanon, Syria, Uzbekistan, Yemen (≥Sept 11, 2001) covering **12 respiratory conditions** (asthma, bronchitis, COPD, rhinitis, sinusitis, constrictive bronchiolitis, ILD, etc.) and major cancers (incl. Jan 2025 bladder/ureter, leukemias, MDS, myelofibrosis).
-5. **Camp Lejeune (`§ 3.307(a)(7), § 3.309(f)`):** ≥30 days (Aug 1, 1953 – Dec 31, 1987) covers 8 conditions (Adult Leukemia, Aplastic Anemia/MDS, Bladder/Kidney/Liver Cancer, Multiple Myeloma, NHL, Parkinson's).
-6. **Radiation-Exposed (`§ 3.309(d)`) & Former POWs (`§ 3.309(c)`):** 21 radiogenic diseases (incl. PACT Act Enewetak, Palomares, Thule) and 8 any-length / 11 ≥30-day POW presumptives.
-7. **Military Sexual Trauma — MST (`§ 3.304(f)(5)`):** VA cannot deny solely for lacking an official report; behavioral markers (transfer requests, work drop, substance use, unexplained panic/depression) and counselor/family/clergy statements support exam & nexus.
+A match on a list is not a grant. A miss is not a denial. Direct service connection does not need a special place.
+
+1. **Chronic diseases (38 CFR § 3.309(a)).** Wartime service, or peacetime service on or after January 1, 1947. Section 3.307(a)(1) asks for 90 days. Most names must show to 10 percent within 1 year. Hansen's disease and tuberculosis have 3 years. Multiple sclerosis has 7 years. Hypertension on this list is the chronic sentence, not the herbicide statute.
+2. **Herbicide places (38 CFR §§ 3.307(a)(6) and 3.309(e); 38 U.S.C. § 1116).** Vietnam, including offshore waters, is one place. Thailand, Laos, Cambodia at Mimot or Krek, Guam or American Samoa, Johnston Atoll, and the Korean DMZ are the same kind of list. The Korean DMZ regulation text says April 1, 1968 through August 31, 1971. A statute date used for that place starts September 1, 1967. A gap is not a no. The regulation print names AL amyloidosis, chloracne, type 2 diabetes, Hodgkin's disease, ischemic heart disease, chronic B-cell leukemias, multiple myeloma, non-Hodgkin's lymphoma, Parkinson's disease, early-onset peripheral neuropathy, porphyria cutanea tarda, prostate cancer, respiratory cancers, and soft-tissue sarcoma. The three one-year names are chloracne, porphyria cutanea tarda, and early-onset peripheral neuropathy. 38 U.S.C. § 1116(a)(2) also names parkinsonism (I), bladder cancer (J), hypothyroidism (K), MGUS (L), and hypertension (M). That regulation print does not name those five. Note 2 says ischemic heart disease does not include hypertension.
+3. **Fine particulate matter (38 CFR § 3.320).** The section is not titled "burn pit." Southwest Asia during the Persian Gulf War, on or after August 2, 1990, or Afghanistan, Syria, Djibouti, or Uzbekistan on or after September 19, 2001. Printed names: asthma, rhinitis, and sinusitis, including rhinosinusitis, plus the rare cancers named in the section. It does not print COPD, emphysema, or chronic bronchitis. Egypt, Jordan, Lebanon, Yemen, and Somalia are not on this section's location list.
+4. **38 CFR §§ 3.320a and 3.320b.** Southwest Asia or Somalia on or after August 2, 1990, or Afghanistan, Djibouti, Egypt, Jordan, Lebanon, Syria, Yemen, or Uzbekistan on or after September 11, 2001, including airspace. Section 3.320a names urinary bladder cancer and ureter cancer. Section 3.320b names acute and chronic leukemias, multiple myeloma including MGUS, myelodysplastic syndromes, and myelofibrosis. This MGUS sentence is not the herbicide statute. VA's public burn-pit page names more cancers and breathing illnesses than these three sections print. A missing name is not a no.
+5. **Gulf War undiagnosed illness (38 CFR § 3.317).** Southwest Asia theater during the Persian Gulf War: Iraq, Kuwait, Saudi Arabia, the neutral zone between Iraq and Saudi Arabia, Bahrain, Qatar, the United Arab Emirates, Oman, the Gulf of Aden, the Gulf of Oman, the Persian Gulf, the Arabian Sea, the Red Sea, and the airspace above them. The August 27, 2026 text says the illness must show during that service, or to 10 percent not later than December 31, 2026. This program does not know if a later official page moved that day. Afghanistan is not this undiagnosed paragraph. Section 3.317(c) is a separate infectious-disease list for that Southwest Asia service, or for Afghanistan on or after September 19, 2001.
+6. **Camp Lejeune and New River (38 CFR §§ 3.307(a)(7) and 3.309(f)).** August 1, 1953 through December 31, 1987. At least 30 days, consecutive or not. Veterans, former reservists, and former National Guard. The page cannot add up separate visits. The eight printed diseases include kidney cancer, bladder cancer, and Parkinson's disease.
+7. **Prisoner of war (38 CFR § 3.309(c)) and radiation (38 CFR § 3.309(d)).** Any era. The prisoner list has a no-minimum group and a 30-day group. Radiation activities include atmospheric tests, Hiroshima or Nagasaki occupation, Paducah, Portsmouth, Oak Ridge, Amchitka, Enewetak, Palomares, and Thule.
+8. **ALS (38 CFR § 3.318) and tropical disease (38 CFR § 3.309(b)).** ALS can show at any time after active service and asks for 90 continuous days. Tropical disease is war or peacetime, with the one-year or incubation rule in § 3.307(a)(4).
+
+Military sexual trauma is not a separate button on the percent page. Direct service connection stays open. The short alerts in `vrt/engine.py` and the keyword lists in `vrt/smc_and_presumptives.py` are not what the page shows. The page reads `vrt/service_paths.py`.
 
 ---
 

@@ -3,7 +3,10 @@
 ```text
 PROGRAM: VRT_Accessible_GUI_Wizard
 PURPOSE: Provide a zero-jargon, 1-button-per-step web UI on 127.0.0.1
-         tailored for non-tech-savvy senior / Vietnam-era veterans.
+         for any veteran or person still serving. Large type so an
+         80-year-old can use it alone. Vietnam is one path, not the door.
+         The page that runs today is the percent check. Do not draw a
+         button for a screen that is not built.
 
 UI STATE MACHINE:
     SCREEN_0_WELCOME:
@@ -12,7 +15,7 @@ UI STATE MACHINE:
         - 4 big cards:
             [1] "Prepare For My Upcoming VA Exam"
             [2] "Talk To The Helper & See Official Documents"
-            [3] "Check Vietnam / Agent Orange & PACT Act Rules"
+            [3] "Check a service path. Vietnam is one path."
             [4] "Calculate My Combined VA Rating, TDIU & SMC"
         - Top bar: [A- Text] [A+ Text] [High Contrast] [Auto-Read: ON/OFF] [Settings / API Key]
 
@@ -30,8 +33,9 @@ UI STATE MACHINE:
         - Plain-English search box: "Type what hurts or bothers you (example: knees, ringing in ears, PTSD, blood pressure)"
         - Big clickable tiles for top 12 common veteran conditions.
 
-    SCREEN_2_PRESUMPTIVE_CHECK (if Vietnam/PACT selected):
-        - Simple checkboxes for service locations & dates -> instant plain-English results.
+    SCREEN_2_PRESUMPTIVE_CHECK (any era; no place required for the percent):
+        - Path choice: anyone, chronic, herbicide, toxic, gulf, lejeune, pow, radiation, als, tropical.
+        - Place and dates only when that path uses them. A miss is not a denial.
 
     SCREEN_3_WALKTHROUGH_STEP (1 question per screen):
         - Progress bar: "Question 2 of 5"

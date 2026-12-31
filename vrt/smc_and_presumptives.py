@@ -10,7 +10,28 @@
 #                  Radiation, and Former POW.
 #                - Secondary service connection suggestions (38 CFR § 3.310).
 # ==============================================================================
-"""Deterministic High-Impact VA Benefits, SMC & Presumptive Screeners."""
+"""Deterministic screeners for intent to file, special monthly pay, and presumptions.
+
+The percent page does not read the keyword lists in this file.
+It reads vrt.service_paths. Keep these notes from contradicting that page.
+A match is not a grant. A miss is not a denial. This program does not file.
+Do not store a dollar amount. Pay tables change.
+Hypertension in 38 CFR 3.309(a) is the one-year chronic sentence.
+Hypertension in 38 U.S.C. 1116(a)(2)(M) is the herbicide statute.
+The August 27, 2026 print of 3.309(e) does not name that statute list.
+38 CFR 3.320 prints asthma, rhinitis, and sinusitis. It does not print COPD.
+Do not cite 3.317 as the burn-pit section. 3.317 is Southwest Asia undiagnosed illness.
+Afghanistan is not that undiagnosed paragraph.
+The printed manifest date in that issue is December 31, 2026.
+Do not say the sunset was removed.
+Egypt is not on the 3.320 asthma location list.
+Camp Lejeune includes New River and asks for 30 days.
+The page cannot add up separate visits.
+ALS asks for 90 continuous days and is not limited to one war.
+A person still serving can use the percent check.
+The words benefits delivery at discharge are not in the regulation issue we read.
+Do not invent a day count in a new sentence on the page.
+"""
 
 from __future__ import annotations
 
@@ -65,8 +86,6 @@ AGENT_ORANGE_CONDITIONS = [
 # Curated PACT Act burn-pit / toxic exposure presumptives (38 U.S.C. § 1120)
 PACT_ACT_BURN_PIT_CONDITIONS = [
     "Asthma (diagnosed after service)",
-    "Chronic Bronchitis",
-    "COPD",
     "Chronic Rhinitis",
     "Chronic Sinusitis",
     "Constrictive / Obliterative Bronchiolitis",
@@ -164,6 +183,15 @@ def screen_smc_and_itf(disabilities: List[Disability], flags: Dict[str, object])
     return alerts
 
 
+# Keyword screen. The home page does not call this function.
+# "gulf" returns both the toxic note and the Southwest Asia undiagnosed note.
+# "afghanistan" returns the toxic note only. It must not return the undiagnosed note.
+# "vietnam" returns the herbicide list, including the statute names.
+# A keyword miss returns an empty list. An empty list is not a denial.
+# COPD stays off the burn-pit condition array because 3.320 does not print it.
+# Sleep apnea stays labeled as not an automatic presumptive.
+# The chronic keyword "all" is a magic word from the older tests. Leave it working.
+# Do not treat that magic word as a grant for every disease.
 def screen_presumptives(era_or_location: str) -> List[PresumptiveMatch]:
     """Returns verified presumptive condition lists for a veteran's service location/era.
 
@@ -199,11 +227,11 @@ def screen_presumptives(era_or_location: str) -> List[PresumptiveMatch]:
         matches.append(
             PresumptiveMatch(
                 program="PACT Act Burn Pit & Toxic Exposure Presumptives",
-                citation="38 U.S.C. §§ 1119–1120; 38 CFR § 3.317",
+                citation="38 U.S.C. §§ 1119, 1120; 38 CFR §§ 3.320, 3.320a, 3.320b",
                 conditions=list(PACT_ACT_BURN_PIT_CONDITIONS),
                 plain_english_note=(
-                    "Covers veterans who served in Iraq, Afghanistan, Kuwait, Saudi Arabia, and "
-                    "other covered toxic-exposure locations."
+                    "38 CFR 3.320 prints asthma, rhinitis, and sinusitis for the places that section names. "
+                    "It does not print COPD. VA's public page names more. A missing name is not a no."
                 ),
             )
         )
@@ -223,7 +251,8 @@ def screen_presumptives(era_or_location: str) -> List[PresumptiveMatch]:
         )
 
     # Gulf War Undiagnosed Illness & MUCMI (38 CFR § 3.317 / 38 U.S.C. § 1117)
-    if any(k in key for k in ("gulf", "sw_asia", "iraq", "afghanistan", "kuwait", "mucmi", "undiagnosed")):
+    # Afghanistan is not the Southwest Asia undiagnosed paragraph. Keep it off this keyword.
+    if any(k in key for k in ("gulf", "sw_asia", "iraq", "kuwait", "mucmi", "undiagnosed")):
         matches.append(
             PresumptiveMatch(
                 program="Gulf War Undiagnosed Illness & MUCMI (PACT Act Extended)",
@@ -235,8 +264,8 @@ def screen_presumptives(era_or_location: str) -> List[PresumptiveMatch]:
                     "Undiagnosed Chronic Joint/Muscle Pain, Fatigue, Headaches, or Sleep Issues (6+ months)",
                 ],
                 plain_english_note=(
-                    "PACT Act removed the sunset date and 10% floor—conditions persisting 6+ months "
-                    "qualify at any degree without a nexus letter."
+                    "This is the Southwest Asia undiagnosed-illness rule in the August 27, 2026 text. "
+                    "The printed manifest date is not later than December 31, 2026. This is not a grant."
                 ),
             )
         )
@@ -292,6 +321,22 @@ def screen_presumptives(era_or_location: str) -> List[PresumptiveMatch]:
     return matches
 
 
+# Active-duty, Guard, and Reserve guidance.
+# The percent page covers them with the anyone path instead of this function.
+# A veteran status returns no alert from this function. That is not a denial.
+# The percent check still works for that person.
+# Women and men are not separate statuses here.
+# Peacetime service is not rejected here.
+# This function must not be the only door onto the program.
+# Direct service connection needs no special place.
+# A Guard or Reserve member uses the same percent check.
+# Still serving is allowed on the percent check.
+# The program does not file a pre-separation claim from this note.
+# Dollar amounts stay out of every alert in this file.
+# Take a list to a free accredited representative. This file does not decide the claim.
+# A blank keyword is not a person who failed to qualify.
+# Leave the older test words "all" and "atomic" working.
+# Do not add a phone number or a pay rate to an alert.
 def screen_service_member_pathway(
     service_status: str,
     days_until_separation: int | None = None,

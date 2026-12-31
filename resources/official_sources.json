@@ -48,7 +48,7 @@
       "url": "https://www.va.gov/disability/eligibility/hazardous-materials-exposure/agent-orange",
       "auth": "none",
       "format": "html",
-      "purpose": "Official Vietnam-era herbicide exposure locations, dates, and presumptive conditions"
+      "purpose": "Herbicide places and dates. Vietnam is one place, not the only one."
     },
     {
       "id": "va_pact_act",
@@ -56,7 +56,7 @@
       "url": "https://www.va.gov/resources/the-pact-act-and-your-va-benefits",
       "auth": "none",
       "format": "html",
-      "purpose": "PACT Act presumptive expansions (including Hypertension & MGUS for Vietnam veterans)"
+      "purpose": "PACT Act and herbicide presumptions. Hypertension and MGUS are in 38 U.S.C. 1116 for covered herbicide places, not for Vietnam only. Burn-pit and Gulf War rules are separate lists."
     },
     {
       "id": "bva_decisions_search",

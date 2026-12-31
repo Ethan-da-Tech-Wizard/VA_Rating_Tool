@@ -1,7 +1,7 @@
 # 07. UX & Senior Accessibility Specification — VA Rating Tool (`VRT`)
 
 **Document ID:** `VRT-UX-007`  
-**Target Audience:** Non-tech-savvy senior / Vietnam-era veterans using VRT alone with zero assistance.
+**Target Audience:** Any veteran or service member using VRT alone. Large type and a read-or-hear path exist so an 80-year-old can use it with no one else in the room. Vietnam service is not required.
 
 ---
 

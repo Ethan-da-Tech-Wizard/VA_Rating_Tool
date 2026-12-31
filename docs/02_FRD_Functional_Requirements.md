@@ -47,8 +47,9 @@ VRT is composed of **7 modular subsystems**, each independently testable:
 - **FR-2.5 Pyramiding Guard (38 CFR § 4.14) & Age/Time Protections (§§ 3.327, 3.344, 3.957, 3.951):**
   - Warn when a user selects two conditions that commonly overlap (e.g., multiple mental health DCs under § 4.130).
   - Surface **Age 55+ no-routine-reexam protection (§ 3.327(b)(2)(iv))** and **5/10/20-year rating protections** + **Intent to File (VA Form 21-0966, § 3.155)** reminder.
-- **FR-2.6 Presumptive Screener (38 CFR §§ 3.307, 3.309(e), PACT Act):**
+- **FR-2.6 Presumptive Screener (38 CFR §§ 3.307, 3.309, 3.317, 3.318, 3.320, 3.320a, 3.320b):**
   - Deterministic lookup by service location/date range (Vietnam incl. Blue Water Navy, Thailand, Laos, Cambodia, Guam/American Samoa, Johnston Atoll, Korean DMZ) → outputs matching presumptive conditions with exact CFR citations.
+  - The same screen offers a path for any era: chronic disease (§ 3.309(a)), herbicide places (Vietnam is one), fine particulate matter and the 2025 toxic-exposure sections (§§ 3.320, 3.320a, 3.320b), Gulf War undiagnosed illness (§ 3.317), Camp Lejeune (§ 3.309(f)), prisoner of war (§ 3.309(c)), radiation (§ 3.309(d)), ALS (§ 3.318), and tropical disease (§ 3.309(b)). No place is required to check percents. A match is not a grant. A miss is not a denial. The program does not file.
 
 ### FR-3: Hybrid RAG Retrieval & Citation Verifier
 - **FR-3.1 Hybrid Search:** Combine SQLite **FTS5 (BM25 lexical)** + **`sqlite-vec` (semantic cosine via `fastembed` `BAAI/bge-small-en-v1.5`)** merged with **Reciprocal Rank Fusion (RRF)** (`k=60`).

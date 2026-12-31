@@ -6,8 +6,7 @@
       "id": "bdd_active_duty",
       "title": "Benefits Delivery at Discharge (BDD) — Active Duty",
       "citation": "38 CFR § 3.303, § 3.400(b)(2); va.gov BDD",
-      "window_days_before_separation": [90, 180],
-      "plain_summary": "File 180 to 90 days before separation with full Service Treatment Records (STRs) and Separation Health Assessment Part A; be available for VA exams within 45 days. Effective date is the day after separation.",
+      "plain_summary": "A person still serving can use the percent check. Filing before separation follows a different VA process. This snapshot does not treat a day count as a sentence in 38 CFR 3.303. The August 27, 2026 title 38 issue we read does not print the words benefits delivery at discharge. This program does not file.",
       "diagnostic_codes": []
     },
     {
@@ -20,9 +19,9 @@
     },
     {
       "id": "vietnam_herbicide",
-      "title": "Vietnam-Era / Agent Orange Presumptives (incl. PACT Act)",
+      "title": "Herbicide presumptives. Vietnam is one place, not the only one.",
       "citation": "38 U.S.C. § 1116; 38 CFR §§ 3.307(a)(6), 3.309(e)",
-      "plain_summary": "Qualifying service in Vietnam (incl. Blue Water Navy), Thailand, Laos, Cambodia (Mimot/Krek), Guam/American Samoa, Johnston Atoll, or Korean DMZ presumes herbicide exposure. PACT Act adds Hypertension and MGUS.",
+      "plain_summary": "Covered herbicide places include Vietnam, Thailand, Laos, Cambodia at Mimot or Krek, Guam or American Samoa, Johnston Atoll, and the Korean DMZ. 38 U.S.C. 1116(a)(2) names parkinsonism (I), bladder cancer (J), hypothyroidism (K), MGUS (L), and hypertension (M). The August 27, 2026 print of 38 CFR 3.309(e) does not name those five. A missing name is not a no.",
       "conditions": ["Hypertension (High Blood Pressure)", "MGUS", "Type 2 Diabetes Mellitus", "Ischemic Heart Disease", "Hypothyroidism", "Parkinson's Disease", "Prostate Cancer", "Bladder Cancer", "Respiratory Cancers", "Soft-Tissue Sarcomas", "Non-Hodgkin's Lymphoma", "Hodgkin's Lymphoma", "Multiple Myeloma", "Chronic B-Cell Leukemias", "AL Amyloidosis"],
       "diagnostic_codes": ["7101", "7913", "7005", "7528"]
     },
@@ -30,7 +29,7 @@
       "id": "gulf_war_mucmi",
       "title": "Gulf War Undiagnosed Illnesses, MUCMIs & Infectious Diseases",
       "citation": "38 U.S.C. § 1117; 38 CFR § 3.317",
-      "plain_summary": "Service on or after Aug 2, 1990 in Southwest Asia theater (plus Afghanistan, Israel, Egypt, Turkey, Syria, Jordan) qualifies for undiagnosed illnesses, MUCMIs (Chronic Fatigue Syndrome, Fibromyalgia, IBS/FGIDs), and 9 infectious diseases.",
+      "plain_summary": "38 CFR 3.317 undiagnosed illness is the Southwest Asia theater during the Persian Gulf War. It is not Afghanistan, Egypt, Israel, Jordan, Syria, or Turkey. The August 27, 2026 text uses a manifest date of December 31, 2026. Afghanistan on or after September 19, 2001 is a separate infectious-disease sentence in 3.317(c), and the toxic-exposure path, not this undiagnosed paragraph.",
       "conditions": ["Chronic Fatigue Syndrome", "Fibromyalgia", "Irritable Bowel Syndrome (IBS)", "Functional Gastrointestinal Disorders", "Undiagnosed Pain/Fatigue/Sleep/GI/Respiratory Symptoms"],
       "diagnostic_codes": ["6354", "5025", "7319"]
     },
@@ -38,9 +37,9 @@
       "id": "pact_act_burn_pit",
       "title": "Post-9/11 & Gulf War Burn Pit / Toxic Exposure Presumptives",
       "citation": "38 U.S.C. §§ 1119, 1120; 38 CFR §§ 3.320, 3.320a, 3.320b",
-      "plain_summary": "Covered service >=Aug 2, 1990 (Bahrain, Iraq, Kuwait, Oman, Qatar, Saudi Arabia, Somalia, UAE) or >=Sept 11, 2001 (Afghanistan, Djibouti, Egypt, Jordan, Lebanon, Syria, Uzbekistan, Yemen) covers 12 respiratory conditions and major cancers (incl. 2025 bladder/ureter/leukemia/MDS rules).",
-      "conditions": ["Asthma", "Chronic Bronchitis", "COPD", "Constrictive Bronchiolitis", "Emphysema", "Granulomatous Disease", "Interstitial Lung Disease", "Pleuritis", "Pulmonary Fibrosis", "Sarcoidosis", "Chronic Sinusitis", "Chronic Rhinitis", "Brain/GI/Head/Neck/Kidney/Lymphoma/Melanoma/Pancreatic/Reproductive/Respiratory Cancers", "Urinary Bladder & Ureter Cancer (§ 3.320a)", "Leukemias/Multiple Myeloma/MDS/Myelofibrosis (§ 3.320b)"],
-      "diagnostic_codes": ["6602", "6604", "6510", "6522"]
+      "plain_summary": "38 CFR 3.320 prints asthma, rhinitis, and sinusitis for Southwest Asia on or after August 2, 1990, or Afghanistan, Syria, Djibouti, or Uzbekistan on or after September 19, 2001. It does not print COPD, emphysema, or chronic bronchitis. Egypt, Jordan, Lebanon, Yemen, and Somalia are not on that location list. 38 CFR 3.320a and 3.320b use the wider covered-veteran list, including Somalia from August 2, 1990 and Egypt, Jordan, Lebanon, and Yemen from September 11, 2001. VA's public page names more. A missing name is not a no.",
+      "conditions": ["Asthma (§ 3.320)", "Rhinitis (§ 3.320)", "Sinusitis including rhinosinusitis (§ 3.320)", "Rare cancers printed in § 3.320", "Urinary bladder cancer and ureter cancer (§ 3.320a)", "Leukemias, multiple myeloma including MGUS, myelodysplastic syndromes, myelofibrosis (§ 3.320b)"],
+      "diagnostic_codes": ["6602", "6510", "6522"]
     },
     {
       "id": "camp_lejeune",

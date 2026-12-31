@@ -2,7 +2,7 @@
 
 Written 2026-12-31 for Ethan. This page is the plain copy of decisions that are also in the FRD, SRD, and scope lock. If a technical page disagrees with this page about internet, keys, one computer per person, or spoken guides, this page wins. The percent check now has code in `vrt/`. The helper, the document library, and the installer are not built yet.
 
-The program is for an 80-year-old who can read, or type, or speak, or listen. They can use any one of those. They do not need all four. After the program is on the computer, they use it alone.
+The program is for anyone who served, or is still serving. An 80-year-old who can read, or type, or speak, or listen is one person it must work for. They can use any one of those. They do not need all four. You do not have to have served in Vietnam. After the program is on the computer, they use it alone.
 
 ## Does it need the internet?
 
@@ -85,7 +85,7 @@ The speech engine planned here is Piper from OHF-Voice/piper1-gpl. Checked 2026-
 
 ## What is frozen
 
-Coding has not started. When it starts, the feature list is closed.
+The percent check is the part that has code. Do not add a button for a screen that is not there. The rest of the feature list stays closed.
 
 In the first finished program:
 
@@ -118,6 +118,8 @@ The voice says "tap" for a button. It does not say "click" only.
 ### 1. First time the program opens
 
 Welcome. This program helps you get ready for a VA exam. It stays on this computer. It does not send your notes to VA.
+
+You do not have to have served in Vietnam. This percent check is for anyone who served, or is still serving, in the Army, Navy, Marine Corps, Air Force, Space Force, Coast Guard, National Guard, or Reserve. Women and men use the same check. A Gulf War veteran, a post-9/11 veteran, a peacetime veteran, and a person still in uniform can use it.
 
 You can read the screen. You can tap Hear and I will say the same words. You can type. You can tap Speak and talk. Use whichever is easier. You can skip any question.
 
@@ -243,7 +245,11 @@ Presumptive means VA may treat a condition as connected to service without a sep
 
 Hypertension, which is high blood pressure, and MGUS are named in title 38 of the United States Code, section 1116. The regulation text for section 3.309(e) dated August 27, 2026 does not print those two names. They still count under the statute. Do not let a missing line in that regulation printout talk you out of asking a service officer.
 
-Other names on the herbicide list include type 2 diabetes, ischemic heart disease, and several cancers. A few conditions have to show up within one year of the last exposure. The screen says which ones. A match on the screen is not an approval and it is not a percent. Take the list to a free accredited veterans service officer. This program does not file the claim and does not promise a result.
+Other names on the herbicide list include type 2 diabetes, ischemic heart disease, and several cancers. Parkinsonism, bladder cancer, and hypothyroidism are also in section 1116. The August 27, 2026 regulation print does not name them. A missing name is not a no. A few conditions have to show up within one year of the last exposure. The screen says which ones.
+
+Vietnam is one herbicide place. It is not the only door. The same screen can show a chronic-disease list for any era, a burn-pit or toxic-exposure list, the Gulf War undiagnosed-illness rule, Camp Lejeune, a prisoner-of-war list, a radiation list, ALS, or a tropical-disease list. If you are still serving, the percent check still works. This program does not file. A miss is not a denial. Direct service connection does not need a special place.
+
+A match on the screen is not an approval and it is not a percent. Take the list to a free accredited veterans service officer. This program does not file the claim and does not promise a result.
 
 ### 15. Unemployability
 

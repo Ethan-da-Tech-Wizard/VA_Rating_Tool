@@ -607,8 +607,8 @@ def screen_all_eras_and_service_status(
                 title="Gulf War MUCMI & PACT Act Burn Pit Presumptives",
                 citation="38 U.S.C. §§ 1117, 1120; 38 CFR §§ 3.317, 3.320",
                 plain_explanation=(
-                    "Covers undiagnosed illnesses, Chronic Fatigue Syndrome, Fibromyalgia, IBS, "
-                    "12 respiratory conditions (asthma, rhinitis, sinusitis, COPD), and listed cancers."
+                    "Undiagnosed illness is 38 CFR 3.317 for Southwest Asia. "
+                    "38 CFR 3.320 prints asthma, rhinitis, and sinusitis, not COPD. A missing name is not a no."
                 ),
             )
         )

@@ -10,6 +10,10 @@
 No network listen is started.
 The printed step 60, 30, 10 must come back as 80.
 The page must say Gemini is not on this computer.
+The first screen must say Vietnam is not required.
+The anyone path must ignore a leftover place.
+Camp Lejeune dates in 1970 must name a printed disease.
+A dollar sign on the page is a failure.
 """
 
 from __future__ import annotations
@@ -50,6 +54,8 @@ class LocalPage(unittest.TestCase):
     """The page on this computer, exercised without opening a port.
 
     TestClient does not bind a socket.
+    System Python skips this class when FastAPI is missing.
+    The venv run is the one that posts the form.
     """
 
     def setUp(self) -> None:
@@ -79,6 +85,8 @@ class LocalPage(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("Gemini does not run on this computer", response.text)
         self.assertIn("Check my percents", response.text)
+        self.assertIn("do not have to have served in Vietnam", response.text)
+        self.assertIn('name="path"', response.text)
         self.assertIn('name="token"', response.text)
 
     def test_status_is_offline_only(self) -> None:
@@ -109,6 +117,53 @@ class LocalPage(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertIn("The combined percent on the VA table is 80.", response.text)
+        self.assertNotIn("$", response.text)
+
+    def test_anyone_path_ignores_a_leftover_place(self) -> None:
+        """A Vietnam place with no dates must not block the percent check."""
+        # The anyone path is the door. Dates are not required for the percent.
+        # A leftover Vietnam place must not demand a service date.
+        # 50 combined with 30 is 65, and the final step makes that 70.
+        token = self.app.state.token
+        response = self.client.post(
+            "/",
+            data={
+                "token": token,
+                "path": "anyone",
+                "place": "vietnam",
+                "name_1": "Back",
+                "percent_1": "50",
+                "limb_1": "none",
+                "name_2": "Knee",
+                "percent_2": "30",
+                "limb_2": "none",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("The combined percent on the VA table is 70.", response.text)
+        self.assertIn("do not have to have served in Vietnam", response.text)
+        self.assertNotIn("$", response.text)
+
+    def test_camp_lejeune_names_a_printed_disease(self) -> None:
+        """A date inside the water window must name kidney cancer."""
+        # 1970 overlaps August 1, 1953 through December 31, 1987.
+        # The page cannot add up separate visits. One span is the check.
+        token = self.app.state.token
+        response = self.client.post(
+            "/",
+            data={
+                "token": token,
+                "path": "lejeune",
+                "start": "1970-01-01",
+                "end": "1970-06-01",
+                "name_1": "Water",
+                "percent_1": "10",
+                "limb_1": "none",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Kidney cancer", response.text)
+        self.assertIn("not a denial", response.text)
         self.assertNotIn("$", response.text)
 
     def test_json_without_the_token_is_refused(self) -> None:

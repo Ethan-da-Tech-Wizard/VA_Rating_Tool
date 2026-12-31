@@ -3,19 +3,19 @@
 **Document ID:** `VRT-PRD-001`  
 **Status:** Draft for Review (Pre-Implementation)  
 **Target Repository:** `Ethan-da-Tech-Wizard/VA_Rating_Tool` (GitHub)  
-**Primary Users:** U.S. Military Veterans — specifically designed around **non-tech-savvy senior / Vietnam-era veterans** using the tool completely alone with zero external tech support.
+**Primary Users:** Any U.S. veteran, and any person still serving, in any branch, including the National Guard and the Reserve. An 80-year-old Vietnam-era veteran who can read or listen, and type or speak, must be able to use it alone. That person is the accessibility case. They are not the only user. Vietnam service is not required.
 
 ---
 
 ## 1. Executive Vision & Problem Statement
 
-Millions of veterans walk into their VA Compensation & Pension (C&P) disability exams unprepared for how the VA actually rates disabilities under **38 CFR Part 4 (VASRD)**. Many veterans—especially older Vietnam-era veterans—downplay their pain ("I'm doing alright, doc"), forget to describe flare-ups and worst-day functional loss (*DeLuca v. Brown*, 38 CFR § 4.59), miss secondary conditions (38 CFR § 3.310), or do not realize that conditions like **Hypertension** and **MGUS** are now **Agent Orange presumptives** under the PACT Act (38 CFR § 3.309(e)).
+Millions of veterans walk into their VA Compensation & Pension (C&P) disability exams unprepared for how the VA actually rates disabilities under **38 CFR Part 4 (VASRD)**. Many veterans—especially older Vietnam-era veterans—downplay their pain ("I'm doing alright, doc"), forget to describe flare-ups and worst-day functional loss (*DeLuca v. Brown*, 38 CFR § 4.59), miss secondary conditions (38 CFR § 3.310), or do not realize that hypertension and MGUS are in **38 U.S.C. § 1116** even though the August 27, 2026 print of **38 CFR § 3.309(e)** does not name them.
 
 As a result, veterans receive ratings far lower than what the law and their medical reality support—or get denied outright because the examiner never heard the specific functional facts required by the Diagnostic Code (DC) and Disability Benefits Questionnaire (DBQ).
 
 **VA Rating Tool (`VRT`)** solves this by giving every veteran a **private, ultra-simple, plain-English C&P Exam & Claim Prep Coach** on their own computer:
 - **Zero-jargon, 1-step-at-a-time guided walkthrough** before their VA exam.
-- **Deterministic regulatory & VA Math engine** backed by official **38 CFR Part 4**, **M21-1**, **DBQs**, and **PACT Act / Agent Orange** rules.
+- **Deterministic regulatory & VA Math engine** backed by official **38 CFR Part 4**, **M21-1**, **DBQs**, and the presumptive lists for every era, not only herbicide service.
 - **Hybrid RAG + Citation-Locked Gemini Coach** that explains *what the VA examiner looks for*, *which functional details matter most (range of motion, painful motion, flare-ups, frequency, occupational impact)*, and *which secondary or presumptive conditions to ask their doctor about*—without ever fabricating a regulation or crossing into unauthorized legal representation (38 CFR § 14.629).
 - **Printable C&P Exam Prep Packet ("Cheat Sheet") & Veteran-Authored Symptom Log** the veteran can print in large type and carry directly into their appointment.
 
@@ -38,6 +38,7 @@ As a result, veterans receive ratings far lower than what the law and their medi
 ### Persona B (Secondary): "Maya" — Post-9/11 Veteran Filing Multiple & Secondary Claims
 - **Context:** Comfortable with web apps; has PTSD, migraines, sleep apnea, and radiculopathy. Wants to check how VA Math + Bilateral Factor (§ 4.26(d)) affects her combined rating and understand how M21-1 evaluates secondary conditions.
 - **Needs from VRT:**
+  - The same percent check Arthur uses. She can pick the burn-pit path for a covered place. Sleep apnea is not a name this page prints from § 3.320. A missing name is not a no.
   - Fast condition lookup by Diagnostic Code (`DC 9411`, `DC 8100`, `DC 6847`).
   - Exact 38 CFR Part 4 rating bracket comparison (e.g., 30% vs 50% vs 70% mental health criteria).
   - Accurate VA Math & TDIU (§ 4.16) threshold calculator.
@@ -71,7 +72,7 @@ As a result, veterans receive ratings far lower than what the law and their medi
 ## 5. Key User Journeys
 
 1. **First-Run Setup (60 seconds):** Double-click VRT → Welcome screen in 18pt+ text → Choose "Offline Only" or paste optional Gemini API key (with clear Free-vs-Paid privacy notice) → Ready.
-2. **Service Era & Presumptive Screener:** Simple yes/no questions ("Did you serve in Vietnam, Thailand, Guam, or Korean DMZ?"). Immediately highlights **38 CFR § 3.309(e)** & **PACT Act** presumptives (e.g., Hypertension, Type 2 Diabetes, Ischemic Heart Disease, Prostate Cancer, MGUS) in plain English.
+2. **Service path:** The person can check percents with no place. They can also pick chronic disease, herbicide service (Vietnam is one place), burn pit or toxic exposure, Gulf War undiagnosed illness, Camp Lejeune, prisoner of war, radiation, ALS, or tropical disease. A match is not a grant. A miss is not a denial. Direct service connection stays open. The program does not file.
 3. **C&P Exam Walkthrough ("Before Your Appointment"):** Veteran picks a condition (e.g., "Knee Pain", "PTSD", "Tinnitus", "Migraines") → VRT walks through the exact DBQ + VASRD criteria one question at a time → Explains *DeLuca* painful motion & worst-day flare-ups → Flags common mistakes ("Don't say 'I'm fine' when asked how you're doing—describe your worst days and what you can no longer do").
 4. **VA Math & Secondary Condition Explorer:** Veteran enters current/expected ratings → Deterministic calculator shows exact combined rating, Bilateral Factor (§ 4.26(d) optimization), and TDIU (§ 4.16) eligibility, plus common **documented secondary links** (e.g., Diabetes → Peripheral Neuropathy) to discuss with their doctor.
 5. **Print / Export C&P Exam Cheat Sheet:** Generates a clean, large-print PDF/HTML **1-Page Exam Prep Sheet** + **30-Day Symptom & Flare-Up Log** + **Personal Lay Statement Draft** (written in the veteran's own words) to bring to the appointment.
