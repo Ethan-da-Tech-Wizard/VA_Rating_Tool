@@ -231,11 +231,11 @@ def _page(token: str, guides: dict[str, str], message: str = "", notes: list[str
             '<option value="right_leg">Right leg</option>'
         )
         rows_html.append(
-            "<p>"
-            f"<label>Condition {number} <input name=\"name_{number}\" maxlength=\"80\"></label> "
-            f"<label>Percent <select name=\"percent_{number}\">{options}</select></label> "
-            f"<label>Side <select name=\"limb_{number}\">{sides}</select></label> "
-            f"<label>Body area, if you know it <input name=\"body_{number}\" maxlength=\"40\"></label>"
+            '<p class="cond-row">'
+            f'<label>Condition {number} <input name="name_{number}" maxlength="80"></label> '
+            f'<label>Percent <select name="percent_{number}">{options}</select></label> '
+            f'<label>Side <select name="limb_{number}">{sides}</select></label> '
+            f'<label class="nowrap">Body area <input name="body_{number}" maxlength="40"></label>'
             "</p>"
         )
     # Path first, then place. The first path needs no country and no era.
@@ -260,10 +260,13 @@ def _page(token: str, guides: dict[str, str], message: str = "", notes: list[str
 <meta charset="utf-8">
 <title>VA Rating Tool</title>
 <style>
-body {{ font-size: 22px; line-height: 1.4; max-width: 46rem; margin: 1rem auto; padding: 0 1rem; background: #fff; color: #111; }}
-button, input, select {{ font-size: 22px; min-height: 48px; }}
-button {{ padding: 0.4rem 0.8rem; }}
-.problem {{ background: #fff3cd; padding: 0.6rem; }}
+body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; font-size: 22px; line-height: 1.5; max-width: 52rem; margin: 1rem auto; padding: 0 1rem; background: #fff; color: #111; }}
+button, input, select {{ font-size: 22px; min-height: 48px; vertical-align: middle; }}
+input[type="checkbox"] {{ width: 28px; height: 28px; min-height: 28px; vertical-align: middle; margin-right: 0.4rem; }}
+button {{ padding: 0.45rem 0.9rem; cursor: pointer; }}
+.cond-row {{ padding: 0.4rem 0; border-bottom: 1px solid #ddd; }}
+.nowrap {{ white-space: nowrap; }}
+.problem {{ background: #fff3cd; padding: 0.6rem; border: 1px solid #997404; }}
 </style>
 </head>
 <body>
@@ -343,6 +346,39 @@ def create_app() -> FastAPI:
     def home() -> HTMLResponse:
         """Show the percent check. Nothing is saved."""
         return HTMLResponse(_page(app.state.token, app.state.guides))
+
+    @app.get("/favicon.ico")
+    def favicon() -> HTMLResponse:
+        """Return empty 204 so browsers never log a 404 favicon console error."""
+        return HTMLResponse("", status_code=204)
+
+    @app.get("/api/rag/search")
+    def rag_search(q: str = "") -> JSONResponse:
+        """Search the local FTS5 VA corpus (vrt_knowledge.db) when present."""
+        from pathlib import Path
+        from vrt.rag_engine import search_corpus
+
+        clean_q = q.strip()
+        if not clean_q:
+            return JSONResponse({"ok": True, "hits": []})
+        db_path = Path(__file__).resolve().parent.parent / "resources" / "vrt_knowledge.db"
+        if not db_path.is_file():
+            return JSONResponse({"ok": True, "hits": [], "note": "Local corpus DB not built yet."})
+        import sqlite3
+
+        conn = sqlite3.connect(db_path)
+        conn.row_factory = sqlite3.Row
+        try:
+            hits = search_corpus(clean_q, conn, top_k=5)
+        finally:
+            conn.close()
+        return JSONResponse({
+            "ok": True,
+            "hits": [
+                {"chunk_id": h.chunk_id, "cfr_ref": h.cfr_ref, "title": h.title, "source_url": h.source_url}
+                for h in hits
+            ],
+        })
 
     @app.get("/api/status")
     def status() -> dict[str, Any]:

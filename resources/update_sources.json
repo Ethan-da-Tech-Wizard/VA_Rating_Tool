@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Declarative perpetual update manifest for VA_Rating_Tool (VRT) RAG corpus.",
+  "ecfr_parts": [3, 4],
+  "federal_register": {
+    "api_url": "https://www.federalregister.gov/api/v1/documents.json",
+    "agency": "veterans-affairs-department",
+    "document_types": ["RULE", "PRORULE"],
+    "cfr_title": 38,
+    "per_page": 25
+  },
+  "public_dbqs_index": "https://www.benefits.va.gov/compensation/dbq_publicdbqs.asp",
+  "chunking": {
+    "max_chars": 1600,
+    "overlap_chars": 160
+  }
+}
