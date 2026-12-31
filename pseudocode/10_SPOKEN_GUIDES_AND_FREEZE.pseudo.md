@@ -41,8 +41,9 @@ FUNCTION open_program():
 
 FUNCTION hear(title):
     Speak load_spoken_guides()[title] with the offline voice.
-    Prefer the Piper engine.
-    IF the bundled voice has no redistribution card:
+    Prefer the Piper engine (GPL-3.0-or-later).
+    NEVER bundle en_US-lessac-medium. Its grant is research-only.
+    IF the chosen voice has no GPL-compatible card:
         Use the computer's built-in voice.
     IF neither voice is available:
         Leave the words on the screen and say, in text,

@@ -79,7 +79,7 @@ Anyone may use the program, share it, and change it. If they share a changed cop
 
 GPL does not ban paying a person to copy it onto a computer or to sit with someone the first time. It bans closing the source. This project is for veterans and their families. The program stays free to inspect and to hand to the next veteran.
 
-The speech engine planned here is Piper from OHF-Voice/piper1-gpl. The engine is GPL-3.0-or-later. Each voice file has its own card. Before a voice is packed into the program, a person reads that card and keeps the card with the voice. If the card does not allow handing the voice to veterans, the program uses the computer's own built-in voice instead. That choice is not a new feature. It is the rule for the voice that is already in scope.
+The speech engine planned here is Piper from OHF-Voice/piper1-gpl. Checked 2026-12-31, the engine is GPL-3.0-or-later. The engine license does not cover the voice files. The voice named in other notes, `en_US-lessac-medium`, comes from a research-only grant. That grant excludes commercial voice products and does not fit GPL. Do not pack that voice into the program. Use the computer's built-in voice, or a voice whose own card is GPL-compatible and travels with the file. That is the voice rule for the feature already in scope. It is not a new feature.
 
 ## What is frozen
 
