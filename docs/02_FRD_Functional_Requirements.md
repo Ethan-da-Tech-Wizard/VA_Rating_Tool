@@ -119,3 +119,12 @@ VRT is composed of **7 modular subsystems**, each independently testable:
 ### FR-13: 100% Standalone Portability & Offline-First Operation
 - **FR-13.1 Zero Centralized Server:** Every veteran runs VRT on their own Windows, macOS, or Linux computer (`PyInstaller --onedir` or portable USB folder). Multiple people can share the app freely (**GNU GPL-3.0-or-later**) while keeping each person's medical notes strictly private on their own device.
 - **FR-13.2 Honest Internet vs. Offline Boundary:** All deterministic VA math, presumptives, local FTS5 corpus search (`vrt_knowledge.db`), `pypdfium2` DBQ/CFR viewer, guided walkthroughs, printing, and offline STT/TTS work with **no internet**. **Conversational Gemini AI (`google-genai`, e.g., `gemini-3.8-flash`) ALWAYS requires an active internet connection and an API key**; when offline, VRT honestly informs the user and seamlessly provides deterministic 38 CFR criteria and DBQ checklists instead.
+
+---
+
+### Post-M0 Addition Requested by Ethan (2026-12-31)
+
+### FR-14: Custom Human-Recorded Voice Walkthrough Packs
+- **FR-14.1 Drop-In Human Audio Overrides:** Ethan, family members, or VSO volunteers can place real human-recorded `.wav`, `.mp3`, or `.m4a` audio files in `VRT_Data/voice_packs/<pack_name>/<guide-slug>.wav` (mapped to the 13 spoken guide slugs).
+- **FR-14.2 3-Way Voice Mode Selector:** Veterans who find AI/computer voices annoying or hard to follow can switch cleanly between **Human Voice Pack**, **Computer Voice**, or **Silent (Text Only)** in one tap.
+- **FR-14.3 Safe Fallback:** If a human pack lacks a clip for one specific screen, VRT falls back smoothly to the computer voice for that screen without errors.

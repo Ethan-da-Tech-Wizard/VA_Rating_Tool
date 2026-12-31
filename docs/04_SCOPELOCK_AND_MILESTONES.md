@@ -47,3 +47,8 @@ Every feature below is **in scope for the v1.0.0 build** and has a corresponding
 | **M3: Gemini Coach & Voice Loop** | `gemini_coach.py`, `voice_stt.py` (`pywhispercpp`), `voice_tts.py` (`piper-tts`) | Fake `chunk_id` rejected deterministically. Gemini is refused with a plain sentence when offline. Local read-aloud and tap-to-speak do not call Google. |
 | **M4: Accessible UI, Walkthrough & Packet** | `app.py` (`127.0.0.1`), `cp_walkthrough.py`, `packet_builder.py`, `local_vault.py`, desktop launcher | 18pt+ WCAG AAA UI; end-to-end voice/doc/print journey passes; zero telemetry. |
 | **M5: Hardening & GitHub Push** | `Ethan-da-Tech-Wizard/VA_Rating_Tool` repo + CI + `magi_github_push_gate.py` | All unit/E2E tests green on GitHub Actions; Gitleaks/CodeQL clean; zero secrets/PII. |
+
+---
+
+### Post-M0 Addition Requested by Ethan (2026-12-31)
+- **`FR-14` Custom Human-Recorded Voice Walkthrough Packs** (`pseudocode/11_CUSTOM_HUMAN_VOICE_PACKS.pseudo.md`, `vrt/custom_voice_packs.py`): Allows Ethan, family members, or VSO volunteers to record or drop in real human `.wav`/`.mp3`/`.m4a`/`.ogg` clips under `VRT_Data/voice_packs/<pack_id>/` as an alternative to AI/computer voices, with safe fallback to the built-in voice.
