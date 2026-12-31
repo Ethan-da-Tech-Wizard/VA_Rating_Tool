@@ -34,23 +34,22 @@
 
 ---
 
-## 2. Vietnam-Era / Agent Orange Presumptives (38 U.S.C. § 1116, PACT Act & 38 CFR §§ 3.307, 3.309(e))
+## 2. All-Era & Active-Duty Pathways (Every Veteran & Service Member)
 
-Presumptive service connection means **no medical nexus letter is required**—only (1) a current diagnosis and (2) qualifying service in an eligible location/timeframe. *(Note: PACT Act expansions—including Hypertension, MGUS, Thailand, Laos, Cambodia, Guam, American Samoa, Johnston Atoll, and Blue Water Navy—are governed by **38 U.S.C. § 1116** and `va.gov` guidance, even though `ecfr.gov` XML for `§ 3.309(e)` has not yet codified all of them.)*
+VRT supports **every era and service status**, not only Vietnam veterans:
 
-- **Qualifying Locations & Dates:**
-  - **Republic of Vietnam** (Jan 9, 1962 – May 7, 1975, including Blue Water Navy offshore & inland waterways)
-  - **Thailand** — any U.S. or Royal Thai base (Jan 9, 1962 – June 30, 1976)
-  - **Laos** (Dec 1, 1965 – Sept 30, 1969)
-  - **Cambodia** — Mimot or Krek, Kampong Cham Province (Apr 16 – Apr 30, 1969)
-  - **Guam or American Samoa** & territorial waters (Jan 9, 1962 – July 30/31, 1980)
-  - **Johnston Atoll** or ship calling there (Jan 1, 1972 – Sept 30, 1977)
-  - **Korean DMZ** (Sept 1, 1967 – Aug 31, 1971)
-- **Presumptive Conditions (38 CFR § 3.309(e)):**
-  - **PACT Act Additions:** **Hypertension (High Blood Pressure)** and **MGUS** (Monoclonal Gammopathy of Undetermined Significance).
-  - **Cancers:** Bladder cancer, Chronic B-cell leukemias (incl. hairy cell), Hodgkin's disease, Multiple myeloma, Non-Hodgkin's lymphoma, Prostate cancer, Respiratory cancers (lung, bronchus, larynx, trachea), Soft-tissue sarcomas.
-  - **Other Conditions:** Type 2 Diabetes Mellitus, Ischemic Heart Disease, Hypothyroidism, Parkinsonism / Parkinson's Disease.
-  - **1-Year Manifestation Rule (≥10% within 1 year of last exposure):** Chloracne, Porphyria Cutanea Tarda, Early-onset Peripheral Neuropathy.
+1. **Active-Duty Service Members — Benefits Delivery at Discharge (BDD, 38 CFR §§ 3.303, 3.400(b)(2)):**
+   - File **180 to 90 days** before separation with complete **Service Treatment Records (STRs)** and **Separation Health Assessment (SHA) Part A**, and stay available for VA exams within **45 days**. Filing in-service avoids post-discharge nexus hurdles and sets the effective date to the **day after separation**.
+2. **1-Year Post-Separation Chronic Diseases (38 CFR §§ 3.307(a)(3), 3.309(a); 38 U.S.C. § 1112(a)(1)):**
+   - With ≥90 days continuous active service, **41 chronic diseases** (including hypertension, arthritis, diabetes, peptic ulcers, endocarditis, nephritis) are presumed service-connected if ≥10% disabling within **1 year** of discharge (3 years for TB/Hansen's, 7 years for MS, any time for ALS under `§ 3.318`).
+3. **Vietnam-Era / Agent Orange Presumptives (38 U.S.C. § 1116; 38 CFR §§ 3.307(a)(6), 3.309(e)):**
+   - Qualifying locations: **Republic of Vietnam** (incl. Blue Water Navy), **Thailand**, **Laos**, **Cambodia (Mimot/Krek)**, **Guam/American Samoa**, **Johnston Atoll**, **Korean DMZ**. Conditions include **Hypertension (PACT Act)**, **MGUS (PACT Act)**, Type 2 Diabetes, Ischemic Heart Disease, Hypothyroidism, Parkinson's, and listed cancers. *(Note: PACT Act additions are in 38 U.S.C. § 1116 and va.gov even where ecfr.gov § 3.309(e) XML lags.)*
+4. **Gulf War & Post-9/11 PACT Act (38 U.S.C. §§ 1117, 1119, 1120; 38 CFR §§ 3.317, 3.320, 3.320a, 3.320b):**
+   - **Track A (`§ 3.317`):** Undiagnosed illnesses, **MUCMIs** (Chronic Fatigue Syndrome, Fibromyalgia, IBS/FGIDs), and 9 infectious diseases for Southwest Asia + Afghanistan/Israel/Egypt/Turkey/Syria/Jordan (≥Aug 2, 1990).
+   - **Track B (`§§ 3.320, 3.320a, 3.320b`):** Burn pit / toxic exposure across Southwest Asia, Somalia (≥Aug 2, 1990) and Afghanistan, Djibouti, Egypt, Jordan, Lebanon, Syria, Uzbekistan, Yemen (≥Sept 11, 2001) covering **12 respiratory conditions** (asthma, bronchitis, COPD, rhinitis, sinusitis, constrictive bronchiolitis, ILD, etc.) and major cancers (incl. Jan 2025 bladder/ureter, leukemias, MDS, myelofibrosis).
+5. **Camp Lejeune (`§ 3.307(a)(7), § 3.309(f)`):** ≥30 days (Aug 1, 1953 – Dec 31, 1987) covers 8 conditions (Adult Leukemia, Aplastic Anemia/MDS, Bladder/Kidney/Liver Cancer, Multiple Myeloma, NHL, Parkinson's).
+6. **Radiation-Exposed (`§ 3.309(d)`) & Former POWs (`§ 3.309(c)`):** 21 radiogenic diseases (incl. PACT Act Enewetak, Palomares, Thule) and 8 any-length / 11 ≥30-day POW presumptives.
+7. **Military Sexual Trauma — MST (`§ 3.304(f)(5)`):** VA cannot deny solely for lacking an official report; behavioral markers (transfer requests, work drop, substance use, unexplained panic/depression) and counselor/family/clergy statements support exam & nexus.
 
 ---
 

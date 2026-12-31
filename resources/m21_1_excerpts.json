@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "last_verified": "2026-12-31",
+  "source": "VA M21-1 Adjudication Procedures Manual & CAVC Precedent (curated static snapshot)",
+  "excerpts": [
+    {
+      "id": "m21_iv_i_3_a",
+      "cfr_ref": "M21-1 IV.i.3.A & 38 CFR § 3.326 / § 4.6",
+      "title": "Private DBQ Acceptance & Weighing Evidence",
+      "diagnostic_codes": [],
+      "content": "Private DBQs completed by licensed healthcare providers (MD, DO, NP, PA) must be taken at face value unless there is a documented, justifiable reason to doubt authenticity or sufficiency. Under 38 CFR § 4.6, raters must weigh probative value (clinical reasoning and factual foundation) rather than defaulting to VA exams over private DBQs."
+    },
+    {
+      "id": "m21_iv_i_3_c",
+      "cfr_ref": "M21-1 IV.i.3.C.1.a & Barr v. Nicholson",
+      "title": "What Makes a C&P Exam or DBQ Inadequate",
+      "diagnostic_codes": ["5260", "5237", "5201"],
+      "content": "An examination or DBQ is insufficient for rating purposes if it is unsigned, fails to address all requested disabilities, leaves required questions unanswered, omits pain/functional loss findings, or provides a medical opinion lacking reasoned rationale. Under Sharp v. Shulkin (29 Vet. App. 26), examiners cannot refuse to estimate flare-up functional loss merely because no flare-up occurs during the exam."
+    },
+    {
+      "id": "m21_v_ii_1_nexus",
+      "cfr_ref": "M21-1 V.ii.1 & Nieves-Rodriguez v. Peake",
+      "title": "Medical Nexus Standard: At Least As Likely As Not (>=50%)",
+      "diagnostic_codes": [],
+      "content": "A positive medical nexus opinion must state whether the condition is 'at least as likely as not' (50% or greater probability) caused or aggravated by service or a service-connected disability, supported by clear medical rationale. Speculative words like 'could' or 'might' fail this standard."
+    },
+    {
+      "id": "cavc_deluca_mitchell_correia",
+      "cfr_ref": "38 CFR §§ 4.40, 4.45, 4.59; DeLuca / Mitchell / Correia",
+      "title": "Painful Motion, Repetitive Use & Joint Testing Rules",
+      "diagnostic_codes": ["5260", "5261", "5257", "5237", "5201"],
+      "content": "Under 38 CFR § 4.59 and Correia v. McDonald (28 Vet. App. 158), joint exams must test active and passive motion, weight-bearing and nonweight-bearing positions, and compare with the opposite joint; actually painful motion supports at least the minimum compensable rating. Under DeLuca v. Brown and Mitchell v. Shinseki, functional loss from pain, weakness, fatigue, and flare-ups must be rated."
+    }
+  ]
+}

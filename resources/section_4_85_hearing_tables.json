@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0.0",
+  "last_verified": "2026-12-31",
+  "source": "38 CFR §§ 4.85–4.87 (static text snapshot; eCFR § 4.85 tables are image-only on ecfr.gov)",
+  "sections": [
+    {
+      "id": "cfr_4_85_6100",
+      "cfr_ref": "38 CFR § 4.85 & § 4.86 DC 6100",
+      "title": "Hearing Impairment (DC 6100) — Puretone & Speech Discrimination",
+      "diagnostic_codes": ["6100"],
+      "content": "Hearing loss under DC 6100 is evaluated using puretone audiometry thresholds (1000, 2000, 3000, 4000 Hz) and Maryland CNC speech discrimination scores across Tables VI, VIa, and VII. Even a 0% service-connected hearing loss rating entitles the veteran to VA hearing aids and care."
+    },
+    {
+      "id": "cfr_4_87_6260",
+      "cfr_ref": "38 CFR § 4.87 DC 6260",
+      "title": "Tinnitus (DC 6260) — Ringing, Buzzing, or Hissing in Ears",
+      "diagnostic_codes": ["6260"],
+      "content": "DC 6260 Tinnitus, recurrent: 10 percent. Assign only a single 10 percent evaluation for recurrent tinnitus, whether the sound is perceived in one ear, both ears, or in the head. Plain-language aliases: ringing in ears, buzzing, hissing, roaring."
+    }
+  ]
+}
