@@ -117,10 +117,14 @@ class LocalVeteranVault:
                 )
                 self.conn.commit()
             else:
-                # Raise ValueError immediately if passphrase does not decrypt canary.
-                plain = decrypt_blob(row[0].encode("utf-8"), passphrase)
-                if plain != b"VRT_VAULT_OK":
-                    raise ValueError("Incorrect vault passphrase.")
+                # Close SQLite handle before raising so Windows temp/vault files never stay locked.
+                try:
+                    plain = decrypt_blob(row[0].encode("utf-8"), passphrase)
+                    if plain != b"VRT_VAULT_OK":
+                        raise ValueError("Incorrect vault passphrase.")
+                except Exception:
+                    self.conn.close()
+                    raise
 
     def close(self) -> None:
         """Close the SQLite vault connection cleanly."""
