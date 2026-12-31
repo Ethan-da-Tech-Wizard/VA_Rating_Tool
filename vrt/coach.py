@@ -88,12 +88,26 @@ def contains_unverified_cfr_or_dc(
     for match in CFR_REF_RE.findall(prose):
         # Extract numeric section token (e.g. "4.59" from "38 CFR § 4.59").
         sec_m = re.search(r"(\d+\.\d+[a-z]?)", match)
-        if sec_m and sec_m.group(1).lower() not in corpus_blob:
+        # 4.13 must not pass just because the source says 4.130.
+        if sec_m and not _token_is_present(sec_m.group(1).lower(), corpus_blob):
             return True
     for dc in DC_NUM_RE.findall(prose):
-        if dc not in corpus_blob:
+        if not _token_is_present(dc, corpus_blob):
             return True
     return False
+
+
+def _token_is_present(token: str, blob: str) -> bool:
+    """Return True only when the section or code stands alone in the source.
+
+    Args:
+        token: A section such as 4.130, or a four-digit diagnostic code.
+        blob: Normalized source text.
+
+    Returns:
+        Whether the token is present and is not only a prefix of a longer number.
+    """
+    return re.search(rf"(?<![\d.]){re.escape(token)}(?![\d.a-z])", blob) is not None
 
 
 def verify_grounded_response(
@@ -244,7 +258,21 @@ def ask_gemini_coach(
     # Return deterministic offline rules when no API key is configured.
     if not api_key:
         return build_deterministic_offline_response(
-            chunks, notice="No Gemini API key active; showing official VA rules locally."
+            chunks,
+            notice=(
+                "The helper needs the internet and a key. Gemini does not run on this computer. "
+                "Showing the saved rules instead."
+            ),
+        )
+
+    # A cloud call with no name list can send a veteran's name. Stay on the saved rules.
+    if not any(str(name).strip() for name in known_names):
+        return build_deterministic_offline_response(
+            chunks,
+            notice=(
+                "The helper needs the name list on this computer before it can call Google. "
+                "Gemini does not run on this computer. Showing the saved rules instead."
+            ),
         )
 
     # Privacy gate: Free Tier must never receive personal symptom/journal text.

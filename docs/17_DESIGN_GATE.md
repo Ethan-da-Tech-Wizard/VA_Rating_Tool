@@ -13,12 +13,16 @@ Checked again 2026-12-31 after the percent engines were in the repo. This is not
 
 ## Still open — do not call the program finished
 
-1. **The official rule text is not stored in this folder.** Search, page pictures, and citation tests are not built. Do not download the embedding model until a named word-search test fails.
-2. **The helper is not built.** There is no Gemini call. There is no key screen yet. A key must never be committed.
-3. **The exam walkthrough, the diary, the lay statement, and the installer are not built.** Do not write a button for a screen that is not there.
-4. **Street-level privacy is in the scrubber that the tests call.** A held-out list of questions and the page each answer must cite does not exist yet. Do not send a veteran's notes to Google until that list exists and the scrubber is what the helper calls.
+1. **The official rule text is not stored in this folder.** The page can search the short snapshots that ship in `resources/`. It cannot search the full regulation XML, because that file is not here. Page pictures of DBQ PDFs are not on the page. Do not download the embedding model until a named word-search test fails.
+2. **The helper is on the page and it is not a local model.** Google is called only from `vrt/coach.py`, and only after the box is checked, a key is in the file outside the project, and a name was typed. A fake section such as 4.13 is dropped when the saved rule says 4.130. There is still no held-out list of questions and the exact quote each answer must use.
+3. **The exam questions and the note file are on the page.** The lay statement builder is not wired up. The installer is not built. Do not add a button for a screen that is not there.
+4. **Notes are not sent to Google.** The question is scrubbed before a call. The scrubber is `vrt.privacy.scrub_pii`. A held-out list of questions still does not exist. Do not send the note file until that list exists.
 5. **Two Python modules still do the same math.** The tests now require them to agree on the locked numbers. A later edit should leave one module so they cannot drift.
 6. **The home voice uses the computer's voice.** Piper is not bundled. The Lessac voice stays banned.
 7. **Two older lists are not the page.** `vrt/engine.py` has short alerts, including a 180-to-90 day sentence. `vrt/smc_and_presumptives.py` has a keyword list that cites § 3.317 for burn pits and names COPD. `resources/pact_act_presumptives.json` is a snapshot for a later search index. The August 27, 2026 regulation print of § 3.320 does not name COPD, emphysema, or chronic bronchitis, and it does not print the words "benefits delivery at discharge." The page does not show those older lists.
 
 The license is GPL-3.0-or-later. Each person runs their own copy. The key stays off GitHub.
+
+## Late addition after coding started (2026-12-31)
+
+Ethan heard the guide three times and asked for a person's own voice. The page stays quiet until Hear. Hear plays one voice: the computer's voice, a recording saved on that computer, or no voice. This adds to item 6 above. Piper is still not bundled. The Lessac voice stays banned. The words are at the end of `docs/10_PLAIN_ANSWERS_AND_SPOKEN_GUIDES.md` and at the end of `pseudocode/10_SPOKEN_GUIDES_AND_FREEZE.pseudo.md`.

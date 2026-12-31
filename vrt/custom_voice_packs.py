@@ -8,7 +8,12 @@
 #                veterans who dislike AI/computer voices can listen to a warm
 #                human voice instead. Enforces strict path-traversal safety.
 # ==============================================================================
-"""Custom Human-Recorded Voice Walkthrough Pack Manager (FR-14)."""
+"""Custom human-recorded voice packs for the walkthrough.
+
+A person can save a WAV, MP3, M4A, MP4, OGG, or WEBM clip under
+VRT_Data/voice_packs. The page plays that clip instead of the computer voice.
+A name with a parent folder is refused.
+"""
 
 from __future__ import annotations
 
@@ -17,7 +22,8 @@ from pathlib import Path
 import re
 from typing import List, Optional
 
-ALLOWED_AUDIO_EXTS = (".wav", ".mp3", ".m4a", ".ogg")
+# The browser records WebM or MP4. Those two sit with the file-drop formats.
+ALLOWED_AUDIO_EXTS = (".wav", ".mp3", ".m4a", ".ogg", ".webm", ".mp4")
 _SAFE_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,48}$")
 
 
@@ -116,12 +122,21 @@ def save_recorded_clip(
     if not is_safe_voice_name(clean_pack) or not is_safe_voice_name(clean_slug):
         raise ValueError("Invalid voice pack or guide name.")
     if clean_ext not in ALLOWED_AUDIO_EXTS:
-        raise ValueError(f"Unsupported audio format '{clean_ext}'. Use WAV, MP3, M4A, or OGG.")
+        raise ValueError(
+            f"Unsupported audio format '{clean_ext}'. Use WAV, MP3, M4A, MP4, OGG, or WEBM."
+        )
     if not audio_bytes:
         raise ValueError("Audio recording is empty.")
 
     target_dir = data_dir / "voice_packs" / clean_pack
     target_dir.mkdir(parents=True, exist_ok=True)
     target = target_dir / f"{clean_slug}{clean_ext}"
+    # One clip per guide. An older WAV must not keep playing after a new WEBM.
+    for old_ext in ALLOWED_AUDIO_EXTS:
+        if old_ext == clean_ext:
+            continue
+        old = target_dir / f"{clean_slug}{old_ext}"
+        if old.is_file():
+            old.unlink()
     target.write_bytes(audio_bytes)
     return target

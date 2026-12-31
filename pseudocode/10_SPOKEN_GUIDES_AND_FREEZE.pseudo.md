@@ -110,3 +110,33 @@ FUNCTION freeze_check(change):
         Allow it.
     The closed list is the "What is frozen" section of the plain-answers doc.
 ```
+
+## Late addition after coding started (2026-12-31)
+
+Ethan asked for this after the build had started. It is at the end so it can be seen apart from the original list. It replaces the line in `open_program` that speaks on first open.
+
+```text
+FUNCTION open_program():
+    Show the words. Do not speak them on open.
+    Three copies must not speak the same guide.
+    Hear starts one voice, then tells other copies in this browser to stop.
+
+FUNCTION hear(title):
+    Read the choice: computer, person, or off.
+    IF off:
+        Leave the words on the screen. Start no audio.
+    IF person AND a recording is saved for this guide on THIS computer:
+        Play that one recording. Do not also start the computer voice.
+        The recording is not sent to Google.
+    ELSE IF person:
+        Say, in text, "No recording yet. The words stay on the screen."
+    ELSE:
+        Speak the words once with the computer's own voice.
+    NEVER bundle en_US-lessac-medium.
+    Do not start a second player.
+
+FUNCTION save_person_voice(clip):
+    Store one clip on this computer under the fixed name welcome.
+    Refuse a missing page token, an empty clip, a script file, and a clip over 8 MB.
+    A filename cannot choose a folder.
+```

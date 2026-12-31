@@ -4,12 +4,15 @@
 # LAST MODIFIED: 2026-12-31
 # PURPOSE:       Serve the percent check on 127.0.0.1 only. Any veteran or
 #                person still serving can use it. Vietnam is one path, not the door.
-#                The helper is not on this page. Gemini is not on this computer.
+#                Exam questions, notes, and the key file stay on this computer.
+#                Gemini is not on this computer. Google runs only if the box is
+#                checked, a key is stored here, and a name was typed.
 # ==============================================================================
 """Local percent-check page for one computer.
 
-The page binds to loopback only. It does not save what is typed.
-It does not call Gemini. It does not store a pay table.
+The page binds to loopback only. The percent form is not saved.
+Notes and keys stay in a folder outside this project. The helper does
+not call Gemini unless the Google box is checked. It does not store a pay table.
 """
 
 from __future__ import annotations
@@ -21,9 +24,21 @@ from datetime import date
 from typing import Any
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
+from vrt.custom_voice_packs import resolve_guide_audio, save_recorded_clip
 from vrt.guides import REQUIRED_TITLES, load_spoken_guides
+from vrt.page_services import (
+    PrivacyError,
+    ask_helper,
+    change_key,
+    data_dir,
+    exam_cards,
+    key_file_present,
+    read_notes,
+    save_key,
+    save_note,
+)
 from vrt.service_paths import PATH_CHOICES, PLACE_CHOICES, explain_service
 from vrt.smc_and_presumptives import screen_smc_and_itf
 from vrt.va_math import Disability, calculate_va_rating
@@ -54,8 +69,9 @@ _ROW_COUNT = 6
 # Hypertension and MGUS are named in 38 U.S.C. section 1116.
 # The regulation issue dated 2026-08-27 does not print those two names.
 # This page says that. It does not drop the conditions.
-# Routes that are not here yet: document search, the helper, keys, and the installer.
-# Do not add those routes until the citation tests and the scrubber sit in front of them.
+# The helper route searches the shipped snapshots, then the coach.
+# The coach drops a fake section number. The scrubber runs before Google.
+# Symptom notes are not sent. The installer is still not on this page.
 
 
 def bind_host(host: str) -> str:
@@ -201,7 +217,177 @@ def _notes_for(
     return notes
 
 
-def _page(token: str, guides: dict[str, str], message: str = "", notes: list[str] | None = None) -> str:
+def _exam_html(cards: list[Any], feedback: Any) -> str:
+    """Render exam questions. Examples are labeled so they are not a script.
+
+    Args:
+        cards: Question cards for the condition the veteran typed.
+        feedback: Practice-answer check, or None.
+
+    Returns:
+        HTML for that section. The caller already chose the cards.
+    """
+    parts = [
+        "<h2>Exam questions</h2>",
+        "<p>Do not memorize an example that is not true. This program does not file a claim.</p>",
+    ]
+    for card in cards:
+        # The example is a sample. It is not the veteran's day.
+        parts.append(
+            "<section>"
+            f"<p><strong>{html.escape(card.plain_prompt)}</strong></p>"
+            f"<p>{html.escape(card.why_va_asks)}</p>"
+            f"<p>One way to tell the truth, only if it is your day: {html.escape(card.example_phrasing)}</p>"
+            f"<p>{html.escape(card.cfr_ref)}</p>"
+            "</section>"
+        )
+    if feedback is not None:
+        parts.append(f"<p>{html.escape(feedback.helpful_reminder)}</p>")
+        if feedback.missing_dimensions:
+            missing = "".join(f"<li>{html.escape(line)}</li>" for line in feedback.missing_dimensions)
+            parts.append(f"<ul>{missing}</ul>")
+    return "".join(parts)
+
+
+def _helper_html(response: Any) -> str:
+    """Render the helper answer. Offline advice that is not a saved rule stays off.
+
+    Args:
+        response: Coach response from ask_helper.
+
+    Returns:
+        HTML. A fallback does not show the generic exam lines.
+    """
+    parts = [
+        "<h2>Helper</h2>",
+        f"<p>{html.escape(response.plain_english_summary)}</p>",
+    ]
+    if response.what_examiner_checks:
+        items = "".join(f"<li>{html.escape(line)}</li>" for line in response.what_examiner_checks)
+        parts.append(f"<ul>{items}</ul>")
+    # Those extra lines are not quotes from the saved rule. Show them only after a grounded answer.
+    if not response.offline_fallback_used:
+        for line in response.how_to_describe_truthfully:
+            parts.append(f"<p>{html.escape(line)}</p>")
+    # A saved sentence is not a decision. The page says that on every helper result.
+    parts.append("<p>A match is not a grant. A miss is not a denial.</p>")
+    parts.append(f"<p>{html.escape(response.disclaimer)}</p>")
+    return "".join(parts)
+
+
+def _key_html(token: str, rows: list[Any]) -> str:
+    """Render masked keys and the buttons that change them.
+
+    Args:
+        token: Per-run token. It is not the key.
+        rows: Key summaries. They do not contain the raw key.
+
+    Returns:
+        HTML forms. The passphrase is typed again. It is not stored in the page.
+    """
+    if not rows:
+        return "<h2>Keys on this computer</h2><p>No key is active.</p>"
+    parts = ["<h2>Keys on this computer</h2>"]
+    for row in rows:
+        state = "in use" if row.active else "saved"
+        # The id is not the secret. The preview is the first four and last four characters.
+        parts.append(
+            "<form method=\"post\" action=\"/keys\">"
+            f"<input type=\"hidden\" name=\"token\" value=\"{html.escape(token)}\">"
+            f"<input type=\"hidden\" name=\"key_id\" value=\"{html.escape(row.key_id)}\">"
+            f"<p>{html.escape(row.label)} {html.escape(row.masked_preview)} ({state})</p>"
+            "<p><label>Passphrase <input type=\"password\" name=\"passphrase\" autocomplete=\"off\"></label></p>"
+            "<p><button type=\"submit\" name=\"action\" value=\"use\">Use this key</button> "
+            "<button type=\"submit\" name=\"action\" value=\"remove\">Remove this key</button></p>"
+            "</form>"
+        )
+    return "".join(parts)
+
+
+def _note_html(rows: list[Any]) -> str:
+    """Render notes that were just read from this computer.
+
+    Args:
+        rows: Vault rows. The note text is the veteran's own words.
+
+    Returns:
+        HTML list. An empty list says no note was stored for that lookup.
+    """
+    if not rows:
+        return "<h2>Notes on this computer</h2><p>No note is stored for that lookup.</p>"
+    items = "".join(
+        f"<li>{html.escape(row.log_date)} {html.escape(row.condition_tag)}: {html.escape(row.notes)}</li>"
+        for row in rows
+    )
+    return f"<h2>Notes on this computer</h2><ul>{items}</ul>"
+
+
+# One welcome recording. The pack and the slug are fixed.
+# A filename cannot choose a folder outside the data directory.
+# Eight megabytes is the cap for that one clip.
+# The page does not speak when it opens. Hear starts one voice.
+# Computer voice uses speechSynthesis once. A person's voice uses one audio element.
+# No voice leaves the words on the screen. Piper is not loaded here.
+# The Lessac voice is not a choice on this page.
+_VOICE_PACK = "person"
+_VOICE_SLUG = "welcome"
+_VOICE_LIMIT = 8_000_000
+_VOICE_TYPES = {
+    ".wav": "audio/wav",
+    ".mp3": "audio/mpeg",
+    ".m4a": "audio/mp4",
+    ".mp4": "audio/mp4",
+    ".ogg": "audio/ogg",
+    ".webm": "audio/webm",
+}
+
+
+def _clip_suffix(filename: str) -> str:
+    """Return the lowercase file suffix, including the dot.
+
+    Args:
+        filename: The name the browser sent. It is not used as a path.
+
+    Returns:
+        The suffix, or an empty string when the name has no dot.
+    """
+    # The last dot is the format. Anything before it stays out of the folder name.
+    dot = filename.rfind(".")
+    if dot < 0:
+        return ""
+    return filename[dot:].lower()
+
+
+def _person_voice_tag(token: str) -> str:
+    """Build the one audio element for a saved human recording.
+
+    Args:
+        token: Per-run token. The recording URL will not work without it.
+
+    Returns:
+        An audio tag. It has no address until a recording is on this computer.
+    """
+    try:
+        # Missing data folder or a refused project path leaves the player empty.
+        found = resolve_guide_audio(data_dir(), _VOICE_PACK, _VOICE_SLUG)
+    except (RuntimeError, OSError):
+        found = None
+    if found is None:
+        return '<audio id="person-voice" preload="none"></audio>'
+    voice_url = html.escape(
+        f"/voice/{_VOICE_PACK}/{_VOICE_SLUG}?token={token}",
+        quote=True,
+    )
+    return f'<audio id="person-voice" preload="none" src="{voice_url}"></audio>'
+
+
+def _page(
+    token: str,
+    guides: dict[str, str],
+    message: str = "",
+    notes: list[str] | None = None,
+    extra: str = "",
+) -> str:
     """Render the one page. The same words are on the screen for the Hear button.
 
     Args:
@@ -209,6 +395,7 @@ def _page(token: str, guides: dict[str, str], message: str = "", notes: list[str
         guides: Spoken scripts.
         message: A plain error, or empty.
         notes: Result sentences, or empty.
+        extra: Exam, helper, key, or note HTML already escaped by the builders.
 
     Returns:
         HTML document.
@@ -254,6 +441,10 @@ def _page(token: str, guides: dict[str, str], message: str = "", notes: list[str
         items = "".join(f"<li>{html.escape(line)}</li>" for line in notes)
         note_html = f"<h2>Result</h2><ul>{items}</ul>"
     problem = f"<p class=\"problem\">{html.escape(message)}</p>" if message else ""
+    # The token is already escaped in the percent form. The same value is reused below.
+    safe_token = html.escape(token)
+    # One player. Built after the token so the recording URL can check it.
+    voice_tag = _person_voice_tag(token)
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -269,18 +460,38 @@ button {{ padding: 0.45rem 0.9rem; cursor: pointer; }}
 .problem {{ background: #fff3cd; padding: 0.6rem; border: 1px solid #997404; }}
 </style>
 </head>
-<body>
-<!-- Large type. One column. No account. Nothing on this form is stored. -->
+<body data-token="{safe_token}">
+<!-- Large type. One column. No account. The percent form is not stored. -->
 <h1>VA Rating Tool</h1>
 <p id="welcome">{welcome}</p>
 <p>
 <button type="button" id="hear">Hear</button>
 <button type="button" id="pause">Pause</button>
-<label><input type="checkbox" id="quiet"> Do not speak when this page opens</label>
+<button type="button" id="print">Print this page</button>
 </p>
-<p><strong>The helper is not on this page.</strong> Gemini does not run on this computer. Asking the helper needs the internet every time.</p>
+<h2>Who speaks</h2>
+<p>Opening this page does not speak. Tap Hear once. If the same words start again, another copy of this page is also speaking. Close that copy.</p>
+<p id="voice-note"></p>
+<p>
+<label><input type="radio" name="voice-mode" value="computer" checked> Computer voice</label>
+<label><input type="radio" name="voice-mode" value="person"> A person's voice</label>
+<label><input type="radio" name="voice-mode" value="off"> No voice</label>
+</p>
+<p>The computer voice can be annoying. You, or someone with you, can speak this guide instead. The recording stays on this computer. It is not sent to Google.</p>
+<form method="post" action="/voice" enctype="multipart/form-data">
+<input type="hidden" name="token" value="{safe_token}">
+<p><label>Recording <input type="file" name="clip" accept=".wav,.mp3,.m4a,.mp4,.ogg,.webm,audio/*"></label></p>
+<p><button type="submit">Save this voice on this computer</button></p>
+</form>
+<p>
+<button type="button" id="record-voice">Record my voice</button>
+<button type="button" id="stop-record">Stop recording</button>
+</p>
+{voice_tag}
+<p><strong>Gemini does not run on this computer.</strong> The helper needs the internet and a key. It calls Google only if you check the box, a key is saved here, and you type a name to keep off the internet. Until then it shows a saved rule from this copy, and only when that rule is in the copy.</p>
 {problem}
 {note_html}
+{extra}
 <h2>Check my percents</h2>
 <p><strong>This check is for anyone who served, or is still serving.</strong> You do not have to have served in Vietnam. Women and men use the same check. The National Guard and the Reserve use the same check. Pick a service path only if you want that list.</p>
 <p>{percent_guide}</p>
@@ -294,43 +505,201 @@ button {{ padding: 0.45rem 0.9rem; cursor: pointer; }}
 <p><label>There from <input type="date" name="start"></label> <label>until <input type="date" name="end"></label></p>
 <p><button type="submit">Check my percents</button></p>
 </form>
+<h2>Exam questions</h2>
+<p>These questions stay on this computer. Do not memorize an example that is not true. This program does not file a claim.</p>
+<form method="post" action="/exam">
+<input type="hidden" name="token" value="{safe_token}">
+<p><label>Condition <input name="condition" maxlength="80"></label></p>
+<p><label>Practice answer, if you want a check <input name="practice" maxlength="400"></label></p>
+<p><button type="submit">Show the exam questions</button></p>
+</form>
 <h2>Ask a question</h2>
 <p>{helper}</p>
 <p>This program does not file a claim, diagnose you, or tell you to exaggerate.</p>
+<form method="post" action="/helper">
+<input type="hidden" name="token" value="{safe_token}">
+<p><label>Question <input name="question" maxlength="240"></label></p>
+<p><label>Names to keep off the internet <input name="names" maxlength="200" autocomplete="off"></label></p>
+<p><label><input type="checkbox" name="use_google" value="yes"> I am online and this question may go to Google</label></p>
+<p><label>Passphrase, only if you checked the box <input type="password" name="passphrase" autocomplete="off"></label></p>
+<p><button type="submit">Ask</button></p>
+</form>
+<h2>Key on this computer</h2>
+<p>The key stays in a file outside this project. The page shows the first four and last four characters.</p>
+<form method="post" action="/keys">
+<input type="hidden" name="token" value="{safe_token}">
+<p><label>Passphrase <input type="password" name="passphrase" autocomplete="off"></label></p>
+<p><label>Name for the key <input name="label" maxlength="40"></label></p>
+<p><label>Key <input type="password" name="raw_key" autocomplete="off"></label></p>
+<p><label><input type="checkbox" name="tier" value="paid"> This is a paid key</label></p>
+<p><button type="submit" name="action" value="add">Save key on this computer</button>
+<button type="submit" name="action" value="off">Turn the helper off</button></p>
+</form>
+<h2>Notes on this computer</h2>
+<p>Notes stay in the file on this computer. They are not sent to Google.</p>
+<form method="post" action="/notes">
+<input type="hidden" name="token" value="{safe_token}">
+<p><label>Passphrase <input type="password" name="passphrase" autocomplete="off"></label></p>
+<p><label>Condition <input name="condition" maxlength="80"></label></p>
+<p><label>Date <input type="date" name="log_date"></label></p>
+<p><label>Pain from 0 to 10 <input name="pain_score" value="0" maxlength="2"></label></p>
+<p><label><input type="checkbox" name="flare_up" value="yes"> This was a flare-up</label></p>
+<p><label>What happened <input name="notes" maxlength="400"></label></p>
+<p><button type="submit" name="action" value="save">Save note</button>
+<button type="submit" name="action" value="read">Read notes</button></p>
+</form>
 <script>
-var quiet = document.getElementById("quiet");
-quiet.checked = localStorage.getItem("vrt-quiet") === "1";
-quiet.addEventListener("change", function () {{
-  localStorage.setItem("vrt-quiet", quiet.checked ? "1" : "0");
+var channel = null;
+try {{ channel = new BroadcastChannel("vrt-one-voice"); }} catch (err) {{ channel = null; }}
+var speaker = String(Math.random());
+function stopVoices() {{
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  var player = document.getElementById("person-voice");
+  if (player) player.pause();
+}}
+if (channel) {{
+  channel.onmessage = function (event) {{
+    if (!event.data || event.data.who === speaker) return;
+    stopVoices();
+  }};
+}}
+function chosenMode() {{
+  var picked = document.querySelector("input[name='voice-mode']:checked");
+  return picked ? picked.value : "computer";
+}}
+var savedMode = localStorage.getItem("vrt-voice-mode");
+if (!savedMode && localStorage.getItem("vrt-quiet") === "1") savedMode = "off";
+if (savedMode !== "person" && savedMode !== "off") savedMode = "computer";
+var modeInput = document.querySelector("input[name='voice-mode'][value='" + savedMode + "']");
+if (modeInput) modeInput.checked = true;
+Array.prototype.forEach.call(document.querySelectorAll("input[name='voice-mode']"), function (input) {{
+  input.addEventListener("change", function () {{
+    localStorage.setItem("vrt-voice-mode", chosenMode());
+    stopVoices();
+  }});
 }});
-function speakWelcome() {{
+function speakOnce() {{
+  var mode = chosenMode();
+  localStorage.setItem("vrt-voice-mode", mode);
+  stopVoices();
+  if (channel) channel.postMessage({{ who: speaker }});
+  var note = document.getElementById("voice-note");
+  if (mode === "off") {{
+    if (note) note.textContent = "No voice. The words stay on the screen.";
+    return;
+  }}
+  if (mode === "person") {{
+    var person = document.getElementById("person-voice");
+    if (person && person.getAttribute("src")) {{ person.play(); return; }}
+    if (note) note.textContent = "No recording yet. The words stay on the screen.";
+    return;
+  }}
   if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
   var utter = new SpeechSynthesisUtterance(document.getElementById("welcome").innerText);
   utter.rate = 0.9;
   window.speechSynthesis.speak(utter);
 }}
-document.getElementById("hear").addEventListener("click", speakWelcome);
-document.getElementById("pause").addEventListener("click", function () {{
-  if (window.speechSynthesis) window.speechSynthesis.cancel();
-}});
-if (!quiet.checked) speakWelcome();
+document.getElementById("hear").addEventListener("click", speakOnce);
+document.getElementById("pause").addEventListener("click", stopVoices);
+document.getElementById("print").addEventListener("click", function () {{ window.print(); }});
+var recordButton = document.getElementById("record-voice");
+var stopButton = document.getElementById("stop-record");
+var recorder = null;
+if (recordButton && stopButton) {{
+  stopButton.disabled = true;
+  recordButton.addEventListener("click", function () {{
+    var note = document.getElementById("voice-note");
+    if (!navigator.mediaDevices || !window.MediaRecorder) {{
+      if (note) note.textContent = "This browser cannot record. Choose a sound file instead. The words stay on the screen.";
+      return;
+    }}
+    navigator.mediaDevices.getUserMedia({{ audio: true }}).then(function (stream) {{
+      var mime = "";
+      if (MediaRecorder.isTypeSupported("audio/mp4")) mime = "audio/mp4";
+      else if (MediaRecorder.isTypeSupported("audio/webm")) mime = "audio/webm";
+      else if (MediaRecorder.isTypeSupported("audio/ogg")) mime = "audio/ogg";
+      recorder = mime ? new MediaRecorder(stream, {{ mimeType: mime }}) : new MediaRecorder(stream);
+      var chunks = [];
+      recorder.ondataavailable = function (event) {{
+        if (event.data && event.data.size) chunks.push(event.data);
+      }};
+      recorder.onstop = function () {{
+        stream.getTracks().forEach(function (track) {{ track.stop(); }});
+        var kind = recorder.mimeType || mime || "audio/webm";
+        var ext = ".webm";
+        if (kind.indexOf("mp4") >= 0) ext = ".mp4";
+        if (kind.indexOf("ogg") >= 0) ext = ".ogg";
+        var body = new FormData();
+        body.append("token", document.body.getAttribute("data-token") || "");
+        body.append("clip", new Blob(chunks, {{ type: kind }}), "welcome" + ext);
+        fetch("/voice", {{ method: "POST", body: body }}).then(function (response) {{
+          return response.text();
+        }}).then(function (text) {{
+          if (text.indexOf("Your voice is saved") >= 0) {{
+            localStorage.setItem("vrt-voice-mode", "person");
+            window.location.reload();
+          }} else if (note) note.textContent = "The recording was not saved. The words stay on the screen.";
+        }});
+      }};
+      recorder.start();
+      stopButton.disabled = false;
+    }}).catch(function () {{
+      if (note) note.textContent = "The microphone did not start. Choose a sound file instead. The words stay on the screen.";
+    }});
+  }});
+  stopButton.addEventListener("click", function () {{
+    if (recorder && recorder.state === "recording") recorder.stop();
+  }});
+}}
 </script>
 </body>
 </html>
 """
 
 
-# The form posts back to this same page. JSON is for the later screens.
+# The form posts back to this same page. JSON is for the status check.
 # A bad token returns a sentence, not a stack trace.
 # A blank form returns "Type at least one condition."
 # Dates use the ISO calendar input. A backwards range is an error from the screener.
 # A service path with one date asks for both dates. The anyone path ignores a place.
-# The status route stays OFFLINE_ONLY until a helper exists.
-# Guide audio is the computer voice in the browser. This server does not ship a voice file.
+# The status route stays OFFLINE_ONLY. It does not open the key file.
+# Guide audio is one voice. The page does not speak when it opens.
+# Hear starts the computer voice, a saved person's recording, or nothing.
+# A second copy in the same browser is told to stop. This server does not ship a voice file.
 # Lessac stays out. Piper is not bundled on this page.
 # Pay dollars stay off this page. The VA table changes, and a stale dollar is a harm.
-# A veteran note is not written to a log, a database, or the project folder.
+# The percent form is not written to a log, a database, or the project folder.
+# Exam questions are rendered from the walkthrough decks. They are not a script to memorize.
+# The helper searches the JSON snapshots in resources/. It does not download an embedding file.
+# The Google box is the only switch that can reach the coach's caller.
+# No name list means the coach returns before that caller. The page test locks that stop.
+# A passphrase is typed into the form and is not copied back into the HTML.
+# The raw key is stored only by the key manager, in a folder outside this repo.
+# A key file path inside this repo raises before any write.
+# The masked line is the first four and last four characters of the key.
+# Notes go to the vault file in that same outside folder. They are not a coach argument.
+# A wrong vault passphrase closes the database and the note text is not rendered.
+# Print uses the browser print box. This process does not build a PDF.
+# Hear and Pause share one player. Speech starts only after Hear.
+# A person's recording is saved under voice_packs/person/welcome.
+# The recording route refuses a missing token and a file over the size cap.
+# The duplicate coach in vrt/gemini_coach.py is not imported here.
+# Symptom diary text is never passed as symptom_notes on the helper call.
+# A dollar sign in a question, a note, a key name, or a condition stops that post.
+# The token is compared as a string. A missing token is the same as a wrong one.
+# Loopback is the only bind address. 0.0.0.0 is rejected before uvicorn listens.
+# The welcome sentence is the same text the Hear button speaks.
+# The voice choice is a browser flag. This server does not store that choice.
+# An older quiet flag still means no voice. The page does not speak on open either way.
+# The combined percent sentence is built by the rating function, then escaped.
+# Service-path sentences come from explain_service. This file does not reword the lists.
+# National Guard and Reserve use the same percent rows as active duty.
+# Women and men use the same percent rows. The page says that in the first section.
+# A leftover place on the anyone path is ignored inside _notes_for.
+# Half-filled dates are parsed only for the other paths.
+# The JSON calculator and the form calculator call the same _notes_for function.
+# Guide slugs are built from the required titles. A missing slug is a plain error.
+# The process token is minted once in create_app and compared on every post.
 def create_app() -> FastAPI:
     """Build the local app. A new token is minted every time the process starts.
 
@@ -341,6 +710,8 @@ def create_app() -> FastAPI:
     # The token never leaves this process except inside the page served to localhost.
     app.state.token = secrets.token_urlsafe(24)
     app.state.guides = load_spoken_guides()
+    # Tests put a fake caller here. The running page leaves it empty, so Google is the real caller.
+    app.state.llm_caller = None
 
     @app.get("/", response_class=HTMLResponse)
     def home() -> HTMLResponse:
@@ -387,12 +758,16 @@ def create_app() -> FastAPI:
             "ok": True,
             "mode": "OFFLINE_ONLY",
             "has_key": False,
+            "key_file_present": key_file_present(),
             "key_tier": None,
             "stt_ready": False,
             "tts_ready": False,
             "vec_ready": False,
             "corpus_date": None,
-            "plain_message": "The helper is not on this page. It needs the internet. Gemini does not run on this computer.",
+            "plain_message": (
+                "The helper needs the internet and a key. Gemini does not run on this computer. "
+                "This check does not open the key file."
+            ),
         }
 
     @app.get("/api/guides/{slug}")
@@ -467,6 +842,192 @@ def create_app() -> FastAPI:
             notes = []
             message = str(exc)
         return HTMLResponse(_page(app.state.token, app.state.guides, message=message, notes=notes))
+
+    def _refused(form: Any) -> bool:
+        """Return True when the form token is not the one minted for this process.
+
+        Args:
+            form: Posted form fields.
+
+        Returns:
+            True when the token is missing or stale.
+        """
+        return form.get("token") != app.state.token
+
+    def _show(message: str = "", extra: str = "", status_code: int = 200) -> HTMLResponse:
+        """Render the full page with one plain message and one extra block.
+
+        Args:
+            message: Error sentence, or empty.
+            extra: Escaped HTML from a section builder.
+            status_code: 200, or 403 when the token is stale.
+
+        Returns:
+            The same page the veteran already has open.
+        """
+        page = _page(app.state.token, app.state.guides, message=message, extra=extra)
+        return HTMLResponse(page, status_code=status_code)
+
+    @app.post("/exam", response_class=HTMLResponse)
+    async def exam(request: Request) -> HTMLResponse:
+        """Show exam questions for one condition. Nothing is sent out."""
+        form = await request.form()
+        if _refused(form):
+            return _show("This page was opened again. Refresh it and try once more.", status_code=403)
+        try:
+            cards, feedback = exam_cards(str(form.get("condition") or ""), str(form.get("practice") or ""))
+            extra = _exam_html(cards, feedback)
+            message = ""
+        except (ValueError, RuntimeError) as exc:
+            extra = ""
+            message = str(exc)
+        return _show(message, extra)
+
+    @app.post("/helper", response_class=HTMLResponse)
+    async def helper(request: Request) -> HTMLResponse:
+        """Search the shipped rules. Call Google only when the box, key, and name are present."""
+        form = await request.form()
+        if _refused(form):
+            return _show("This page was opened again. Refresh it and try once more.", status_code=403)
+        names = [part.strip() for part in str(form.get("names") or "").split(",") if part.strip()]
+        try:
+            result = ask_helper(
+                str(form.get("question") or ""),
+                names,
+                form.get("use_google") == "yes",
+                str(form.get("passphrase") or ""),
+                app.state.llm_caller,
+            )
+            extra = _helper_html(result)
+            message = ""
+        except PrivacyError:
+            # The scrubber still saw a high-risk identifier. Do not show a stack trace.
+            extra = ""
+            message = "That question still has a number this program will not send. Gemini was not called."
+        except (ValueError, RuntimeError) as exc:
+            extra = ""
+            message = str(exc)
+        return _show(message, extra)
+
+    @app.post("/keys", response_class=HTMLResponse)
+    async def keys(request: Request) -> HTMLResponse:
+        """Save, choose, or remove a key. The raw key is not written back onto the page."""
+        form = await request.form()
+        if _refused(form):
+            return _show("This page was opened again. Refresh it and try once more.", status_code=403)
+        action = str(form.get("action") or "")
+        passphrase = str(form.get("passphrase") or "")
+        try:
+            if action == "add":
+                tier = "paid" if form.get("tier") == "paid" else "free"
+                rows = save_key(str(form.get("label") or ""), str(form.get("raw_key") or ""), passphrase, tier)
+            else:
+                rows = change_key(action, str(form.get("key_id") or ""), passphrase)
+            extra = _key_html(app.state.token, rows)
+            message = ""
+        except KeyError:
+            extra = ""
+            message = "That key is not on this computer."
+        except (ValueError, RuntimeError) as exc:
+            extra = ""
+            message = str(exc)
+        return _show(message, extra)
+
+    @app.post("/notes", response_class=HTMLResponse)
+    async def notes_route(request: Request) -> HTMLResponse:
+        """Save or read a note on this computer. The note is not sent to Google."""
+        form = await request.form()
+        if _refused(form):
+            return _show("This page was opened again. Refresh it and try once more.", status_code=403)
+        try:
+            pain_text = str(form.get("pain_score") or "0").strip()
+            if not pain_text.isdigit():
+                raise ValueError("Type a pain number from 0 to 10.")
+            pain_score = int(pain_text)
+            condition = str(form.get("condition") or "")
+            passphrase = str(form.get("passphrase") or "")
+            if form.get("action") == "read":
+                rows = read_notes(condition, passphrase)
+            else:
+                rows = save_note(
+                    condition,
+                    str(form.get("log_date") or ""),
+                    pain_score,
+                    form.get("flare_up") == "yes",
+                    str(form.get("notes") or ""),
+                    passphrase,
+                )
+            extra = _note_html(rows)
+            message = ""
+        except (ValueError, RuntimeError) as exc:
+            extra = ""
+            message = str(exc)
+        return _show(message, extra)
+
+    @app.post("/voice", response_class=HTMLResponse)
+    async def save_voice(request: Request) -> HTMLResponse:
+        """Save one recording of the welcome guide on this computer.
+
+        The pack name and the guide name are fixed. The filename is only
+        a format check. The recording is not sent to Google.
+
+        Args:
+            request: Multipart form with the page token and one clip.
+
+        Returns:
+            The same page, with a plain sentence about the save.
+        """
+        form = await request.form()
+        upload = form.get("clip")
+        try:
+            if _refused(form):
+                return _show("This page was opened again. Refresh it and try once more.", status_code=403)
+            filename = str(getattr(upload, "filename", "") or "")
+            read = getattr(upload, "read", None)
+            if not filename or read is None:
+                return _show("Choose a recording first. The words stay on the screen.")
+            # Read one byte past the cap so a huge file is refused before it is stored.
+            raw = await read(_VOICE_LIMIT + 1)
+            if len(raw) > _VOICE_LIMIT:
+                return _show("That recording is too big. Keep it under 8 MB. The words stay on the screen.")
+            try:
+                save_recorded_clip(data_dir(), _VOICE_PACK, _VOICE_SLUG, raw, _clip_suffix(filename))
+            except (ValueError, RuntimeError) as exc:
+                return _show(str(exc))
+            return _show("Your voice is saved on this computer. Choose A person's voice, then tap Hear once.")
+        finally:
+            # Close the spool or Windows keeps the temp file open, as the vault bug did.
+            closer = getattr(upload, "close", None)
+            if closer is not None:
+                closed = closer()
+                if hasattr(closed, "__await__"):
+                    await closed
+
+    @app.get("/voice/{pack}/{slug}", response_model=None)
+    def read_voice(pack: str, slug: str, token: str = "") -> FileResponse | HTMLResponse:
+        """Play the one saved recording. A wrong token gets no audio.
+
+        Args:
+            pack: Must be the fixed pack name.
+            slug: Must be the fixed welcome slug.
+            token: Per-run token from the page.
+
+        Returns:
+            The audio file, or a plain sentence.
+        """
+        if token != app.state.token:
+            return HTMLResponse("This page was opened again. Refresh it and try once more.", status_code=403)
+        # Only the welcome clip is served. Other names are not a file browser.
+        if pack != _VOICE_PACK or slug != _VOICE_SLUG:
+            return HTMLResponse("That voice name is not allowed.", status_code=400)
+        try:
+            found = resolve_guide_audio(data_dir(), pack, slug)
+        except (RuntimeError, OSError):
+            found = None
+        if found is None:
+            return HTMLResponse("No recording is saved for that guide. The words stay on the screen.", status_code=404)
+        media = _VOICE_TYPES.get(found.suffix.lower(), "application/octet-stream")
+        return FileResponse(found, media_type=media)
 
     return app
 

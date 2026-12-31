@@ -14,27 +14,114 @@ The first screen must say Vietnam is not required.
 The anyone path must ignore a leftover place.
 Camp Lejeune dates in 1970 must name a printed disease.
 A dollar sign on the page is a failure.
+These checks run. They are not skipped.
+
+The exam check locks a knee question and a missing how-often fact.
+The helper check locks the shipped tinnitus rule with the Google box clear.
+A nonsense word must not invent a rule.
+A checked box with no name must not call the test double.
+A fake section number must be dropped after the two tries the coach allows.
+A quote taken from the shipped rule must be shown.
+A typed name and an SSN-shaped number must be gone from the prompt.
+The key file must stay outside the project folder and the page shows a mask.
+A note must come back with the right passphrase and stay hidden with the wrong one.
+The status check reports OFFLINE_ONLY and does not open the key file.
+60 then 30 then 10 stays 80. 50 then 30 stays 70.
+The anyone path still ignores a leftover Vietnam place.
+Camp Lejeune in 1970 still names kidney cancer.
+A post with no token still returns 403.
+The knee page includes the print button because the questions and the percent share one page.
+The offline helper must not print the generic "I am fine" line.
+The invented payload is attempted twice because the coach retries once.
+The grounded payload is accepted only when the quote is inside the shipped chunk.
+The mask for the local test key is the first four and last four characters.
+A short key is rejected by the key manager before a file is trusted.
+Removing the key removes the mask from the next page.
+Pointing the data folder at the repo must not create keys.enc in the repo.
+The note date used here is 2026-01-02 and the words are about stairs.
+The wrong passphrase must not echo those stair words.
+A dollar sign in a note must not echo the rest of that note.
+The temp folder is set before create_app so the home folder is not touched.
+tearDown puts the old data-dir value back and deletes the temp folder.
+The test key string is a local marker. It is not a Google credential.
+The passphrase string is local too. It must not come back in the HTML.
+The SSN-shaped value uses 3-2-4 digits so it matches the scrubber, not a phone line.
+The name Ada Person is the known-name list for that one post.
+Search still has to find tinnitus with those extra words in the question.
+The page result for a grounded answer includes the sentence the fake caller returned.
+The page result for a bad citation includes the word unverified.
+No test in this file calls skip.
+The system Python restarts into the project virtualenv when FastAPI is missing.
+A second miss after that restart is a failure, not a skip.
+The print button is on the first paint, not only after a result.
+The helper form and the percent form are separate posts.
+A note save and a note read are separate posts too.
+The key remove post sends the id from the hidden field, not the raw key.
 """
 
 from __future__ import annotations
 
+import os
+import re
+import sqlite3
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 from vrt.guides import REQUIRED_TITLES, load_spoken_guides
 
 
+def _use_project_python() -> None:
+    """Run the suite in the project virtualenv when this Python lacks FastAPI.
+
+    The push check starts with the system Python. That interpreter does not
+    have the page installed. Replacing the process runs every test for real.
+
+    Raises:
+        RuntimeError: The project environment is missing, or it still cannot
+            import FastAPI. The suite stops. It does not skip.
+    """
+    try:
+        import fastapi  # noqa: F401
+    except ImportError:
+        pass
+    else:
+        return
+    # One restart only. A second miss means the virtualenv itself is incomplete.
+    if os.environ.get("VRT_TEST_REEXEC") == "1":
+        raise RuntimeError("Install requirements.txt in .venv. The page tests will not be skipped.")
+    root = Path(__file__).resolve().parents[1]
+    candidates = (
+        root / ".venv" / "bin" / "python",
+        root / ".venv" / "Scripts" / "python.exe",
+    )
+    venv_python = next((path for path in candidates if path.is_file()), None)
+    if venv_python is None:
+        raise RuntimeError("Create .venv, install requirements.txt, and run the tests again.")
+    # Hand the same suite to the interpreter that has FastAPI installed.
+    os.environ["VRT_TEST_REEXEC"] = "1"
+    os.execv(str(venv_python), [str(venv_python), "-B", "-m", "unittest", "discover", "-s", "tests"])
+
+
+# This file is loaded first. Restart before any test is counted as skipped.
+_use_project_python()
+
+
 def _page_tools():
-    """Import the page stack. The push gate's system Python may not have it.
+    """Import the page stack.
 
     Returns:
         Tuple of TestClient, bind_host, and create_app.
 
     Raises:
-        ImportError: FastAPI is not installed in this interpreter.
+        RuntimeError: FastAPI is not installed. The test fails closed.
     """
-    # Imported here so a missing package skips the page tests instead of erroring.
-    from fastapi.testclient import TestClient
-    from vrt.app import bind_host, create_app
+    try:
+        from fastapi.testclient import TestClient
+        from vrt.app import bind_host, create_app
+    except ImportError as exc:
+        raise RuntimeError("FastAPI is required for the page tests.") from exc
     return TestClient, bind_host, create_app
 
 
@@ -54,27 +141,30 @@ class LocalPage(unittest.TestCase):
     """The page on this computer, exercised without opening a port.
 
     TestClient does not bind a socket.
-    System Python skips this class when FastAPI is missing.
-    The venv run is the one that posts the form.
+    Every method in this class runs.
     """
 
     def setUp(self) -> None:
-        """Open the app in-process. Nothing listens on a port."""
-        try:
-            test_client, _bind_host, create_app = _page_tools()
-        except ImportError:
-            self.skipTest("fastapi is not installed in this interpreter")
-            return
+        """Open the app in-process. Keys and notes go to a temp folder."""
+        self._tmp = tempfile.TemporaryDirectory()
+        self._old_data = os.environ.get("VRT_DATA_DIR")
+        # The suite must not write a key file into the home folder or the repo.
+        os.environ["VRT_DATA_DIR"] = self._tmp.name
+        test_client, _bind_host, create_app = _page_tools()
         self.app = create_app()
         self.client = test_client(self.app)
 
+    def tearDown(self) -> None:
+        """Remove the temp folder and restore the data-dir variable."""
+        if self._old_data is None:
+            os.environ.pop("VRT_DATA_DIR", None)
+        else:
+            os.environ["VRT_DATA_DIR"] = self._old_data
+        self._tmp.cleanup()
+
     def test_only_loopback_is_allowed(self) -> None:
         """0.0.0.0 is refused so the page cannot face the LAN."""
-        try:
-            _test_client, bind_host, _create_app = _page_tools()
-        except ImportError:
-            self.skipTest("fastapi is not installed in this interpreter")
-            return
+        _test_client, bind_host, _create_app = _page_tools()
         self.assertEqual(bind_host("127.0.0.1"), "127.0.0.1")
         with self.assertRaises(ValueError):
             bind_host("0.0.0.0")
@@ -89,12 +179,85 @@ class LocalPage(unittest.TestCase):
         self.assertIn('name="path"', response.text)
         self.assertIn('name="token"', response.text)
 
+    def test_page_speaks_once_and_can_keep_a_persons_voice(self) -> None:
+        """Opening the page does not speak, and one recording can replace that voice."""
+        # One speechSynthesis.speak( call is the whole computer voice.
+        # A call written as speakOnce(); would talk before Hear is tapped.
+        # vrt-one-voice is how a second tab on this browser is told to stop.
+        # The old quiet checkbox spoke on open, which is how three copies overlapped.
+        # The voice route uses the same token check as the percent form.
+        # A filename with parent segments must not choose a folder.
+        # The bytes that come back are the bytes that were saved.
+        # A pack name other than person is refused before any file is opened.
+        page = self.client.get("/")
+        self.assertEqual(page.status_code, 200)
+        # The old page spoke on open. Three open copies made three voices.
+        self.assertIn("Opening this page does not speak", page.text)
+        self.assertIn("A person's voice", page.text)
+        self.assertIn("No voice", page.text)
+        self.assertEqual(page.text.count("speechSynthesis.speak("), 1)
+        self.assertNotIn("speakOnce();", page.text)
+        self.assertIn("vrt-one-voice", page.text)
+        self.assertNotIn("if (!quiet.checked)", page.text)
+        token = self.app.state.token
+        # A missing token is the same refusal as the other forms.
+        denied = self.client.post(
+            "/voice",
+            files={"clip": ("welcome.wav", b"RIFFpage", "audio/wav")},
+        )
+        self.assertEqual(denied.status_code, 403)
+        # The filename cannot pick a folder. The pack name on disk is fixed.
+        saved = self.client.post(
+            "/voice",
+            data={"token": token},
+            files={"clip": ("../../welcome.wav", b"RIFFpage", "audio/wav")},
+        )
+        self.assertEqual(saved.status_code, 200)
+        self.assertIn("Your voice is saved on this computer", saved.text)
+        self.assertIn('id="person-voice"', saved.text)
+        self.assertIn("/voice/person/welcome?token=", saved.text)
+        audio = self.client.get(f"/voice/person/welcome?token={token}")
+        self.assertEqual(audio.status_code, 200)
+        self.assertEqual(audio.content, b"RIFFpage")
+        locked = self.client.get("/voice/person/welcome")
+        self.assertEqual(locked.status_code, 403)
+        foreign = self.client.get(f"/voice/evil/welcome?token={token}")
+        self.assertEqual(foreign.status_code, 400)
+        # A script is not a voice, and it must not replace the saved clip.
+        rejected = self.client.post(
+            "/voice",
+            data={"token": token},
+            files={"clip": ("welcome.sh", b"#!/bin/sh\n", "application/octet-stream")},
+        )
+        self.assertEqual(rejected.status_code, 200)
+        self.assertIn("Unsupported audio format", rejected.text)
+        again = self.client.get(f"/voice/person/welcome?token={token}")
+        self.assertEqual(again.content, b"RIFFpage")
+        # A clip past the cap is refused and the saved clip stays.
+        too_big = self.client.post(
+            "/voice",
+            data={"token": token},
+            files={"clip": ("welcome.wav", b"R" * 8_000_001, "audio/wav")},
+        )
+        self.assertIn("too big", too_big.text)
+        self.assertEqual(self.client.get(f"/voice/person/welcome?token={token}").content, b"RIFFpage")
+        # The browser records WebM. That format has to round-trip on this page.
+        webm = self.client.post(
+            "/voice",
+            data={"token": token},
+            files={"clip": ("welcome.webm", b"WEBMCLIP", "audio/webm")},
+        )
+        self.assertIn("Your voice is saved on this computer", webm.text)
+        self.assertEqual(self.client.get(f"/voice/person/welcome?token={token}").content, b"WEBMCLIP")
+
     def test_status_is_offline_only(self) -> None:
         """Status must not claim a key, a voice model, or a corpus."""
         body = self.client.get("/api/status").json()
         self.assertEqual(body["mode"], "OFFLINE_ONLY")
         self.assertFalse(body["has_key"])
+        self.assertFalse(body["key_file_present"])
         self.assertIn("Gemini does not run on this computer", body["plain_message"])
+        self.assertIn("does not open the key file", body["plain_message"])
 
     def test_form_locks_the_printed_steps(self) -> None:
         """60, then 30, then 10 must show 80, and no dollar sign."""
@@ -172,6 +335,367 @@ class LocalPage(unittest.TestCase):
         response = self.client.post("/api/rating/calculate", json={"disabilities": [{"name": "Back", "percent": 60}]})
         self.assertEqual(response.status_code, 403)
         self.assertIn("Refresh", response.json()["plain_message"])
+
+    def test_exam_questions_for_a_knee_stay_on_the_page(self) -> None:
+        """A knee shows the pain question, and a stale token is refused."""
+        bare = self.client.post("/exam", data={"condition": "knee"})
+        self.assertEqual(bare.status_code, 403)
+        response = self.client.post(
+            "/exam",
+            data={"token": self.app.state.token, "condition": "knee"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("where does pain start", response.text)
+        self.assertIn("Do not memorize an example that is not true", response.text)
+        self.assertIn("Print this page", response.text)
+        self.assertNotIn("$", response.text)
+        blocked = self.client.post(
+            "/exam",
+            data={"token": self.app.state.token, "condition": "knee $"},
+        )
+        self.assertIn("dollar amount", blocked.text)
+        self.assertNotIn("where does pain start", blocked.text)
+
+    def test_practice_answer_names_a_missing_fact(self) -> None:
+        """An answer with pain and walking still has to say how often."""
+        response = self.client.post(
+            "/exam",
+            data={
+                "token": self.app.state.token,
+                "condition": "knee",
+                "practice": "The pain is sharp and I cannot walk",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("How often it happens", response.text)
+
+    def test_saved_rule_for_ringing_does_not_call_google(self) -> None:
+        """Ringing shows the shipped tinnitus rule, and the caller is not used."""
+        called: list[str] = []
+
+        def spy(api_key: str, model_id: str, prompt: str) -> dict[str, object]:
+            """Record the prompt and stop. This double must not be reached.
+
+            Args:
+                api_key: Key the page would have sent.
+                model_id: Model name the page would have sent.
+                prompt: Scrubbed prompt.
+
+            Returns:
+                Nothing. The call is a failure.
+
+            Raises:
+                AssertionError: The page called the helper when the box was clear.
+            """
+            called.append(prompt)
+            raise AssertionError("Google was called")
+
+        self.app.state.llm_caller = spy
+        response = self.client.post(
+            "/helper",
+            data={"token": self.app.state.token, "question": "ringing in my ears"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(called, [])
+        self.assertIn("Tinnitus", response.text)
+        self.assertIn("does not run on this computer", response.text)
+        self.assertIn("A match is not a grant.", response.text)
+        self.assertNotIn("I am fine", response.text)
+        self.assertNotIn("$", response.text)
+
+    def test_2026_medication_rule_is_shown_from_the_saved_database(self) -> None:
+        """The shipped database includes the February 27, 2026 rescission, and Google is not called."""
+        called: list[str] = []
+
+        def spy(api_key: str, model_id: str, prompt: str) -> dict[str, object]:
+            """Record the prompt. This question must stay on the saved rule.
+
+            Args:
+                api_key: Key the page would have sent.
+                model_id: Model name the page would have sent.
+                prompt: Scrubbed prompt.
+
+            Returns:
+                Nothing useful. The assertion is that this function is not called.
+            """
+            called.append(prompt)
+            return {}
+
+        self.app.state.llm_caller = spy
+        response = self.client.post(
+            "/helper",
+            data={"token": self.app.state.token, "question": "91 FR 9712"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(called, [])
+        self.assertIn("91 FR 9712", response.text)
+        self.assertIn("A match is not a grant.", response.text)
+        self.assertNotIn("I am fine", response.text)
+
+    def test_unknown_words_do_not_invent_a_rule(self) -> None:
+        """A word that is not in the snapshots does not get a made-up rule."""
+        response = self.client.post(
+            "/helper",
+            data={"token": self.app.state.token, "question": "zzzzqqqnotaword"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("No matching VA rules found", response.text)
+
+    def test_google_box_without_a_name_list_does_not_call(self) -> None:
+        """A checked box and a stored key still stop when no name was typed."""
+        self.client.post(
+            "/keys",
+            data={
+                "token": self.app.state.token,
+                "action": "add",
+                "label": "Home",
+                "raw_key": "local-test-key-value",
+                "passphrase": "desk-passphrase",
+            },
+        )
+        called: list[str] = []
+
+        def spy(api_key: str, model_id: str, prompt: str) -> dict[str, object]:
+            """Record the prompt. An empty name list must not get this far.
+
+            Args:
+                api_key: Key the page would have sent.
+                model_id: Model name the page would have sent.
+                prompt: Scrubbed prompt.
+
+            Returns:
+                An empty payload. The assertion is that this function is not called.
+            """
+            called.append(prompt)
+            return {}
+
+        self.app.state.llm_caller = spy
+        response = self.client.post(
+            "/helper",
+            data={
+                "token": self.app.state.token,
+                "question": "ringing in my ears",
+                "use_google": "yes",
+                "passphrase": "desk-passphrase",
+            },
+        )
+        self.assertEqual(called, [])
+        self.assertIn("name list", response.text)
+        self.assertNotIn("local-test-key-value", response.text)
+
+    def test_invented_section_is_dropped(self) -> None:
+        """A fake section number is not shown, even when the caller returns it."""
+        self._save_test_key()
+        called: list[str] = []
+
+        def spy(api_key: str, model_id: str, prompt: str) -> dict[str, object]:
+            """Return a citation the saved rule does not contain.
+
+            Args:
+                api_key: Key the page would have sent.
+                model_id: Model name the page would have sent.
+                prompt: Scrubbed prompt.
+
+            Returns:
+                A payload that cites a missing chunk and a section the rule does not print.
+            """
+            called.append(prompt)
+            return {
+                "plain_english_summary": "INVENTED-RATING-PROMISE under 38 CFR § 4.13.",
+                "what_examiner_checks": [],
+                "how_to_describe_truthfully": [],
+                "common_pitfalls": [],
+                "cited_chunk_ids": ["missing-chunk"],
+                "paired_quotes": [{"chunk_id": "missing-chunk", "quote": "this quote is not in the saved rule"}],
+            }
+
+        self.app.state.llm_caller = spy
+        response = self._ask_google("ringing in my ears", "Ada Person")
+        # A bad citation is tried twice, then dropped. It is not shown.
+        self.assertEqual(len(called), 2)
+        self.assertNotIn("INVENTED-RATING-PROMISE", response.text)
+        self.assertIn("unverified", response.text)
+        self.assertNotIn("Ada Person", response.text)
+
+    def test_grounded_answer_and_redaction(self) -> None:
+        """A quote from the saved rule is shown, and the name and SSN shape stay out of the prompt."""
+        from vrt.ingest import ingest_static_snapshots
+        from vrt.rag import search_corpus
+
+        self._save_test_key()
+        connection = sqlite3.connect(":memory:")
+        ingest_static_snapshots(Path(__file__).resolve().parents[1] / "resources", connection)
+        hits = search_corpus("ringing in my ears", connection)
+        connection.close()
+        self.assertTrue(hits)
+        chunk = hits[0]
+        quote = chunk.content[:40]
+        self.assertGreaterEqual(len(quote.strip()), 20)
+        called: list[str] = []
+
+        def spy(api_key: str, model_id: str, prompt: str) -> dict[str, object]:
+            """Return a quote copied from the shipped tinnitus rule.
+
+            Args:
+                api_key: Key the page would have sent.
+                model_id: Model name the page would have sent.
+                prompt: Scrubbed prompt.
+
+            Returns:
+                A payload whose quote is the first forty characters of that rule.
+            """
+            called.append(prompt)
+            return {
+                "plain_english_summary": "The saved rule is on this page.",
+                "what_examiner_checks": [],
+                "how_to_describe_truthfully": ["State your own nights."],
+                "common_pitfalls": [],
+                "cited_chunk_ids": [chunk.chunk_id],
+                "paired_quotes": [{"chunk_id": chunk.chunk_id, "quote": quote}],
+            }
+
+        self.app.state.llm_caller = spy
+        question = "Ada Person 999-99-9999 ringing in my ears"
+        response = self._ask_google(question, "Ada Person")
+        self.assertEqual(len(called), 1)
+        self.assertNotIn("Ada Person", called[0])
+        self.assertNotIn("999-99-9999", called[0])
+        self.assertNotIn("Ada Person", response.text)
+        self.assertNotIn("999-99-9999", response.text)
+        self.assertIn("The saved rule is on this page.", response.text)
+        self.assertIn("State your own nights.", response.text)
+
+    def test_key_stays_masked_and_outside_the_project(self) -> None:
+        """The page shows a mask, refuses a short key, and refuses the project folder."""
+        short = self.client.post(
+            "/keys",
+            data={
+                "token": self.app.state.token,
+                "action": "add",
+                "label": "Home",
+                "raw_key": "too-short",
+                "passphrase": "desk-passphrase",
+            },
+        )
+        self.assertIn("too short", short.text)
+        saved = self._save_test_key()
+        self.assertIn("loca...alue", saved.text)
+        self.assertNotIn("local-test-key-value", saved.text)
+        self.assertNotIn("desk-passphrase", saved.text)
+        self.assertFalse((Path(__file__).resolve().parents[1] / "keys.enc").exists())
+        found = re.search(r'name="key_id" value="([0-9a-f]+)"', saved.text)
+        self.assertIsNotNone(found)
+        assert found is not None
+        removed = self.client.post(
+            "/keys",
+            data={
+                "token": self.app.state.token,
+                "action": "remove",
+                "key_id": found.group(1),
+                "passphrase": "desk-passphrase",
+            },
+        )
+        self.assertNotIn("loca...alue", removed.text)
+        root = str(Path(__file__).resolve().parents[1])
+        os.environ["VRT_DATA_DIR"] = root
+        try:
+            blocked = self._save_test_key()
+        finally:
+            os.environ["VRT_DATA_DIR"] = self._tmp.name
+        self.assertIn("cannot sit inside the project folder", blocked.text)
+        self.assertFalse((Path(root) / "keys.enc").exists())
+
+    def test_note_stays_on_this_computer(self) -> None:
+        """A note can be read back, and a wrong passphrase does not reveal it."""
+        saved = self.client.post(
+            "/notes",
+            data={
+                "token": self.app.state.token,
+                "action": "save",
+                "passphrase": "desk-passphrase",
+                "condition": "Left knee",
+                "log_date": "2026-01-02",
+                "pain_score": "4",
+                "notes": "Stairs are hard on bad days",
+            },
+        )
+        self.assertIn("Stairs are hard on bad days", saved.text)
+        self.assertNotIn("desk-passphrase", saved.text)
+        again = self.client.post(
+            "/notes",
+            data={
+                "token": self.app.state.token,
+                "action": "read",
+                "passphrase": "desk-passphrase",
+                "condition": "Left knee",
+                "pain_score": "0",
+            },
+        )
+        self.assertIn("Stairs are hard on bad days", again.text)
+        wrong = self.client.post(
+            "/notes",
+            data={
+                "token": self.app.state.token,
+                "action": "read",
+                "passphrase": "wrong-passphrase",
+                "condition": "Left knee",
+                "pain_score": "0",
+            },
+        )
+        self.assertNotIn("Stairs are hard on bad days", wrong.text)
+        self.assertIn("Incorrect", wrong.text)
+        dollars = self.client.post(
+            "/notes",
+            data={
+                "token": self.app.state.token,
+                "action": "save",
+                "passphrase": "desk-passphrase",
+                "condition": "Left knee",
+                "log_date": "2026-01-03",
+                "pain_score": "4",
+                "notes": "Rent was $",
+            },
+        )
+        self.assertIn("dollar amount", dollars.text)
+        self.assertNotIn("Rent was", dollars.text)
+
+    def _save_test_key(self):
+        """Store the local test key. The value is not a live credential.
+
+        Returns:
+            The page response after the save.
+        """
+        return self.client.post(
+            "/keys",
+            data={
+                "token": self.app.state.token,
+                "action": "add",
+                "label": "Home",
+                "raw_key": "local-test-key-value",
+                "passphrase": "desk-passphrase",
+            },
+        )
+
+    def _ask_google(self, question: str, names: str):
+        """Post a helper question with the Google box checked.
+
+        Args:
+            question: Question text.
+            names: Name list typed into the form.
+
+        Returns:
+            The page response.
+        """
+        return self.client.post(
+            "/helper",
+            data={
+                "token": self.app.state.token,
+                "question": question,
+                "names": names,
+                "use_google": "yes",
+                "passphrase": "desk-passphrase",
+            },
+        )
 
 
 if __name__ == "__main__":

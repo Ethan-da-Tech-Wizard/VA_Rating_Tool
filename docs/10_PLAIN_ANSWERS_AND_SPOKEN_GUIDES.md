@@ -1,6 +1,6 @@
 # Plain answers and spoken guides
 
-Written 2026-12-31 for Ethan. This page is the plain copy of decisions that are also in the FRD, SRD, and scope lock. If a technical page disagrees with this page about internet, keys, one computer per person, or spoken guides, this page wins. The percent check now has code in `vrt/`. The helper, the document library, and the installer are not built yet.
+Written 2026-12-31 for Ethan. This page is the plain copy of decisions that are also in the FRD, SRD, and scope lock. If a technical page disagrees with this page about internet, keys, one computer per person, or spoken guides, this page wins. The percent check, the exam questions, the notes, and the key file now have code in `vrt/`. The helper searches the short rule snapshots that ship with the program. It calls Google only when a key is saved on that computer, a name is typed, and the Google box is checked. An answer that does not quote the saved rule is dropped. The full regulation text is not stored in this folder. The installer is not built yet.
 
 The program is for anyone who served, or is still serving. An 80-year-old who can read, or type, or speak, or listen is one person it must work for. They can use any one of those. They do not need all four. You do not have to have served in Vietnam. After the program is on the computer, they use it alone.
 
@@ -272,3 +272,13 @@ A flag is a reminder to ask. It is not an award. This program will not tell you 
 An intent to file can hold a start date while you gather records. The rule is section 3.155. The form is VA Form 21-0966. VA can hold that date for up to one year. This program does not file the form. It does not promise a year of back pay. Back pay depends on decisions this program does not make.
 
 If you already have an intent to file, say so, and the reminder stays quiet. If you do not, the screen tells you the form name and that a free accredited representative can help you send it. Your notes stay on this computer. The reminder is not sent to VA by this program.
+
+### 18. Late additions after coding started
+
+Ethan asked for these on 2026-12-31, after the build had started. They are written at the end so the original list above stays as it was, and so these additions stay visible.
+
+He heard the guide three times. Three copies of the page were saying the same words. The page now stays quiet until Hear is tapped. Hear starts one voice. Another copy of this page in the same browser is told to stop.
+
+He, or another person, can speak the walkthrough when the computer voice is annoying. The page offers Computer voice, A person's voice, or No voice. The recording stays on that computer. It is not sent to Google. The computer's own voice is still there for people who want it. No extra voice file is packed into the program. The Lessac voice stays out.
+
+This does not file a claim. A match is not a grant. A miss is not a denial.
