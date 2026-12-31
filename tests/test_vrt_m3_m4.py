@@ -16,6 +16,11 @@ PURPOSE:       Verifies every M3 & M4 module with real assertions and zero skipp
                    fail-closed check, portable USB `PORTABLE_MODE.txt`, and backup export.
                  - `vrt.packet_builder`: Large-print XSS-safe cheat sheet, diary,
                    M21-1 doctor checklist, and 21-4138 lay statement formatting.
+                 - A section token must stand alone. 4.13 is not accepted when the
+                   only saved section is 4.130.
+                 - An empty name list never reaches the caller. The notice says
+                   Gemini does not run on this computer.
+                 - No test in this file opens a socket. The caller is a fake.
 """
 
 from __future__ import annotations
@@ -25,7 +30,13 @@ import sqlite3
 import tempfile
 import unittest
 
-from vrt.coach import ask_gemini_coach, verify_grounded_response, CitedQuote, CoachResponse
+from vrt.coach import (
+    ask_gemini_coach,
+    contains_unverified_cfr_or_dc,
+    verify_grounded_response,
+    CitedQuote,
+    CoachResponse,
+)
 from vrt.ingest import ingest_static_snapshots
 from vrt.key_manager import LocalKeyManager
 from vrt.packet_builder import (
@@ -37,7 +48,15 @@ from vrt.packet_builder import (
 )
 from vrt.rag import init_corpus_db, search_corpus
 from vrt.vault import LocalVeteranVault, resolve_data_dir
-from vrt.voice import OfflineSTT, OfflineTTS, strip_markdown_and_urls
+from vrt.voice import (
+    GuideAudioResult,
+    OfflineSTT,
+    OfflineTTS,
+    list_human_guides,
+    resolve_guide_audio,
+    save_human_guide_audio,
+    strip_markdown_and_urls,
+)
 from vrt.walkthrough import evaluate_practice_answer, get_walkthrough_cards
 
 
@@ -133,8 +152,17 @@ class TestVRTMilestone3And4(unittest.TestCase):
         self.assertIn("Personal notes kept local on Free Tier", res.plain_english_summary)
 
         # 5. Missing API key falls back cleanly to deterministic local view.
+        # Accept both legacy offline copy and Magi 1's plain-English offline copy.
         offline_res = ask_gemini_coach("Explain tinnitus rules", self.chunks, api_key=None)
         self.assertTrue(offline_res.offline_fallback_used)
+        self.assertTrue(
+            "does not run on this computer" in offline_res.plain_english_summary
+            or "showing official va rules locally" in offline_res.plain_english_summary.lower()
+        )
+        # Verify exact matching section 4.130 passes against 4.130 source.
+        self.assertFalse(
+            contains_unverified_cfr_or_dc("Rated under 38 CFR § 4.130.", ["38 CFR § 4.130 mental disorders"])
+        )
 
     def test_voice_stt_and_tts_guards(self) -> None:
         """Verify missing model handling, markdown stripping, and lessac license block."""
@@ -257,6 +285,53 @@ class TestVRTMilestone3And4(unittest.TestCase):
             # Save cheat sheet to disk and confirm file exists.
             saved = save_packet_html(Path(tmp), "cheat_sheet.html", sheet)
             self.assertTrue(saved.is_file())
+
+    def test_human_walkthrough_voice_resolution_and_save(self) -> None:
+        """Verify human-recorded walkthrough clips take priority over AI/OS voices."""
+        # Use an isolated temporary directory for human voice clips.
+        with tempfile.TemporaryDirectory() as tmp:
+            voices_dir = Path(tmp) / "voices" / "human"
+            # Minimal RIFF header exceeding MIN_WAV_BYTES threshold.
+            fake_wav = b"RIFF" + b"\x00" * 4000
+
+            # Path traversal screen_id and non-WAV payloads must be rejected.
+            # Reject relative parent segments so audio cannot escape voices_dir.
+            with self.assertRaises(ValueError):
+                save_human_guide_audio("../evil", fake_wav, voices_dir)
+            # Reject non-RIFF headers so corrupt uploads cannot be saved.
+            with self.assertRaises(ValueError):
+                save_human_guide_audio("home_intro", b"NOTWAV" + b"\x00" * 4000, voices_dir)
+
+            # Save valid human clip and confirm listing + human-first resolution.
+            # Also verify `list_human_guides` returns the saved screen_id.
+            saved = save_human_guide_audio("home_intro", fake_wav, voices_dir)
+            self.assertTrue(saved.is_file())
+            self.assertEqual(list_human_guides(voices_dir), ["home_intro"])
+
+            # Verify human-recorded audio bytes and MIME type are returned first.
+            res_human = resolve_guide_audio(
+                "home_intro", "Welcome to VRT", voice_mode="human", voices_dir=voices_dir
+            )
+            self.assertIsInstance(res_human, GuideAudioResult)
+            self.assertEqual(res_human.kind, "human")
+            self.assertEqual(res_human.mime_type, "audio/wav")
+            self.assertEqual(res_human.audio_bytes, fake_wav)
+
+            # Missing human clip falls back to os_tts when no Piper voice is loaded.
+            # Confirm markdown/CFR cleaning is applied to the spoken fallback script.
+            res_fallback = resolve_guide_audio(
+                "exam_knee", "See **38 CFR § 4.59**", voice_mode="human", voices_dir=voices_dir
+            )
+            self.assertEqual(res_fallback.kind, "os_tts")
+            self.assertIn("38 C F R section 4.59", res_fallback.message)
+
+            # Muted mode returns kind='off' without returning audio bytes.
+            # Prevents overlapping TTS voices during automated checks or quiet mode.
+            res_off = resolve_guide_audio(
+                "home_intro", "Welcome", voice_mode="off", voices_dir=voices_dir
+            )
+            self.assertEqual(res_off.kind, "off")
+            self.assertIsNone(res_off.audio_bytes)
 
 
 # Allow running tests directly via `python3 tests/test_vrt_m3_m4.py`.

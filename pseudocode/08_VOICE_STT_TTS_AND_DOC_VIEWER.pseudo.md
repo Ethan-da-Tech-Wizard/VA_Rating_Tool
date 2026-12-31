@@ -57,4 +57,25 @@ CLASS OfflineTTS:
 // Uses pypdfium2 to render DBQ PDF pages to PNG + CSS highlight boxes on Left Pane,
 // and large-font high-contrast 38 CFR / M21-1 HTML (<mark>) on Right Pane.
 // Zero pdf.js or PyMuPDF AGPL dependencies required.
+
+// ============================================================================
+// PART D: POST-LOCK ADDITION — HUMAN-RECORDED WALKTHROUGH VOICES
+// ============================================================================
+// Allows Ethan, caregivers, or VSOs to replace AI/OS TTS with real human audio.
+//
+// CONSTANTS:
+//     HUMAN_VOICES_DIR = APP_DIR / "resources" / "voices" / "human"
+//     ALLOWED_EXTS     = (".wav", ".mp3", ".ogg", ".m4a")
+//
+// FUNCTION resolve_guide_audio(screen_id: str, voice_mode: Literal["human", "piper", "os_tts", "off"]):
+//     1. IF voice_mode == "off": RETURN AudioResult(kind="off")
+//     2. IF voice_mode == "human":
+//          Check HUMAN_VOICES_DIR / f"{safe_id}{ext}" for ext in ALLOWED_EXTS.
+//          IF found: RETURN AudioResult(kind="human_file", path=found_path, mime=mime_for(ext))
+//     3. Fallback to OfflineTTS (piper-tts WAV) or OS SpeechSynthesis.
+//
+// FUNCTION save_human_guide_audio(screen_id: str, wav_bytes: bytes, voices_dir: Path) -> Path:
+//     1. Validate screen_id matches ^[a-z0-9_]{2,40}$ (prevent path traversal).
+//     2. Validate wav_bytes starts with RIFF header and size in [3200 .. 15 MB].
+//     3. Atomically write HUMAN_VOICES_DIR / f"{screen_id}.wav" and return path.
 ```

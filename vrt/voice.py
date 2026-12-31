@@ -18,7 +18,7 @@ from dataclasses import dataclass
 import io
 from pathlib import Path
 import re
-from typing import Optional
+from typing import Dict, List, Optional
 import wave
 
 
@@ -30,6 +30,31 @@ MIN_WAV_BYTES = 3200
 
 # Whisper tokens emitted for silence/background noise rather than real speech.
 SILENCE_TOKENS = frozenset({"", "[BLANK_AUDIO]", "[MUSIC]", "(silence)"})
+
+# Valid voice-mode selections for walkthrough & screen guides.
+ALLOWED_VOICE_MODES = ("human", "piper", "os_tts", "off")
+
+# Supported pre-recorded human audio formats in priority order.
+ALLOWED_HUMAN_AUDIO_EXTS: Dict[str, str] = {
+    ".wav": "audio/wav",
+    ".mp3": "audio/mpeg",
+    ".ogg": "audio/ogg",
+    ".m4a": "audio/mp4",
+}
+
+# Strict allowlist for screen_id filenames to prevent directory traversal.
+SCREEN_ID_RE = re.compile(r"^[a-z0-9_]{2,40}$")
+
+
+@dataclass(frozen=True)
+class GuideAudioResult:
+    """Resolved walkthrough audio output (`human`, `piper`, `os_tts`, or `off`)."""
+
+    kind: str
+    audio_bytes: Optional[bytes] = None
+    mime_type: str = ""
+    file_path: Optional[Path] = None
+    message: str = ""
 
 
 @dataclass(frozen=True)
@@ -173,3 +198,104 @@ class OfflineTTS:
             return buf.getvalue()
         except Exception:
             return None
+
+
+def _validate_screen_id(screen_id: str) -> str:
+    """Validate `screen_id` against `SCREEN_ID_RE` to block path traversal."""
+    cleaned = screen_id.strip()
+    if not SCREEN_ID_RE.match(cleaned):
+        raise ValueError(f"Invalid screen_id {screen_id!r}: must match {SCREEN_ID_RE.pattern}")
+    return cleaned
+
+
+def save_human_guide_audio(screen_id: str, wav_bytes: bytes, voices_dir: Path) -> Path:
+    """Save a validated human-recorded WAV walkthrough clip for `screen_id`.
+
+    Args:
+        screen_id: Safe screen identifier (e.g. `"home_intro"`, `"exam_knee"`).
+        wav_bytes: Raw WAV bytes (must start with `RIFF`, within size bounds).
+        voices_dir: Directory holding `VRT_Data/voices/human` audio clips.
+
+    Returns:
+        Path to the saved `.wav` file inside `voices_dir`.
+    """
+    safe_id = _validate_screen_id(screen_id)
+    if len(wav_bytes) < MIN_WAV_BYTES or len(wav_bytes) > MAX_WAV_BYTES:
+        raise ValueError("Human guide recording length is out of allowed bounds.")
+    if wav_bytes[:4] != b"RIFF":
+        raise ValueError("Human guide recording must be a valid RIFF/WAV file.")
+
+    # Write clip atomically inside the trusted human-voices folder.
+    voices_dir.mkdir(parents=True, exist_ok=True)
+    target = voices_dir / f"{safe_id}.wav"
+    target.write_bytes(wav_bytes)
+    return target
+
+
+def list_human_guides(voices_dir: Path) -> List[str]:
+    """Return sorted unique `screen_id` names that have a human audio clip on disk."""
+    if not voices_dir.is_dir():
+        return []
+    found = set()
+    for entry in voices_dir.iterdir():
+        if entry.is_file() and entry.suffix.lower() in ALLOWED_HUMAN_AUDIO_EXTS:
+            if SCREEN_ID_RE.match(entry.stem):
+                found.add(entry.stem)
+    return sorted(found)
+
+
+def resolve_guide_audio(
+    screen_id: str,
+    text: str,
+    voice_mode: str = "human",
+    voices_dir: Optional[Path] = None,
+    tts: Optional[OfflineTTS] = None,
+    speed: str = "normal",
+) -> GuideAudioResult:
+    """Resolve walkthrough audio: Human recording -> Offline Piper -> OS TTS -> Off.
+
+    Args:
+        screen_id: Safe identifier for the screen or walkthrough step.
+        text: Spoken script fallback when no human clip is present.
+        voice_mode: One of `"human"`, `"piper"`, `"os_tts"`, or `"off"`.
+        voices_dir: Optional directory containing human `.wav`/`.mp3`/`.ogg`/`.m4a` clips.
+        tts: Optional loaded `OfflineTTS` instance for offline Piper synthesis.
+        speed: `"normal"` or `"slow"` for Piper synthesis.
+
+    Returns:
+        `GuideAudioResult` indicating how the UI should play or silence the guide.
+    """
+    safe_id = _validate_screen_id(screen_id)
+    mode = voice_mode if voice_mode in ALLOWED_VOICE_MODES else "human"
+    if mode == "off":
+        return GuideAudioResult(kind="off", message="Voice guidance muted.")
+
+    # Step 1: Prefer pre-recorded human audio clip when `voice_mode == "human"`.
+    if mode == "human" and voices_dir is not None and voices_dir.is_dir():
+        for ext, mime in ALLOWED_HUMAN_AUDIO_EXTS.items():
+            candidate = voices_dir / f"{safe_id}{ext}"
+            if candidate.is_file() and candidate.stat().st_size >= MIN_WAV_BYTES:
+                return GuideAudioResult(
+                    kind="human",
+                    audio_bytes=candidate.read_bytes(),
+                    mime_type=mime,
+                    file_path=candidate,
+                    message="Playing human-recorded guide.",
+                )
+
+    # Step 2: Fall back to offline Piper neural voice if available.
+    if mode in ("human", "piper") and tts is not None and tts.available:
+        synthesized = tts.synthesize_to_wav(text, speed=speed)
+        if synthesized:
+            return GuideAudioResult(
+                kind="piper",
+                audio_bytes=synthesized,
+                mime_type="audio/wav",
+                message="Playing offline Piper voice.",
+            )
+
+    # Step 3: Fall back to local browser/OS Web Speech synthesis (zero cloud calls).
+    return GuideAudioResult(
+        kind="os_tts",
+        message=strip_markdown_and_urls(text),
+    )

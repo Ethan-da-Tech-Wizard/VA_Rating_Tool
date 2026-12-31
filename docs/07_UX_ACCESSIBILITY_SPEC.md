@@ -25,3 +25,10 @@
    - When the veteran asks the AI a question, the screen shows the plain-English answer on the left and the **actual official document** on the right (highlighted DBQ PDF page rendered via `pypdfium2`, or highlighted 38 CFR / M21-1 text) with **"Print This Page"** and **"Read Highlighted Rule Aloud"**.
 7. **Print-First Output:**
    - Every walkthrough ends with a big green **"Print My Appointment Sheet"** button producing a clean, large-print **1-Page C&P Cheat Sheet** with checkboxes.
+
+---
+
+## 2. Post-Lock Addition: Human-Recorded Walkthrough Voices (Real Person Option)
+
+- **Voice Source Switcher (`human` | `piper` | `os_tts` | `off`):** Veterans or caregivers can choose **"Real Human Voice"** instead of AI/computer speech so the walkthrough feels warm and never robotic or annoying.
+- **Drop-In or Record:** Supports dropping `.wav`, `.mp3`, `.ogg`, or `.m4a` clips into `resources/voices/human/{screen_id}.*`, OR recording directly in the UI via **"Record My Own Voice For This Screen"**. Automatically falls back to `piper-tts` / OS TTS only if a screen has no human recording yet.
