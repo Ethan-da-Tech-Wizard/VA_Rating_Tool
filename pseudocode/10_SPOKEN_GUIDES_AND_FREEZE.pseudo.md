@@ -51,11 +51,17 @@ FUNCTION hear(title):
     Slower changes the rate. Pause stops. Again starts at the first sentence.
 
 FUNCTION needs_internet(job) -> yes or no:
-    IF job is ask-the-question-box OR download-a-newer-rule:
+    IF job is ask-the-helper OR test-a-key OR download-a-newer-rule:
         RETURN yes
     RETURN no
-    Exam prep, percent check, hear, speak, print, and key storage
+    Exam prep, percent check, hear, type, print, and storing a key
         do not call the network.
+    Turning speech into text on this computer does not call Gemini.
+    IF the helper is requested and the network to
+        generativelanguage.googleapis.com cannot be opened:
+        Show and speak: "The helper needs the internet. Gemini does not run on this computer."
+        Do not invent an answer. Do not start a fake thinking state.
+        Leave the exam guide available.
 
 FUNCTION give_copy_to_someone_else():
     Copy the program files only.

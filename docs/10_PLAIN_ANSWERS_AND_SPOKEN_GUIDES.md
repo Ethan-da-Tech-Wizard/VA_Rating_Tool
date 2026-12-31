@@ -6,7 +6,9 @@ The program is for an 80-year-old who can read, or type, or speak, or listen. Th
 
 ## Does it need the internet?
 
-No, for the work that matters on appointment day.
+The helper does. Gemini 3.8 Flash is not on the computer. The model code is `gemini-3.8-flash`. A question goes to Google at `generativelanguage.googleapis.com`. The key is only the password for that call. No internet, no answer. A saved key does not change that. Details and the measured disk sizes are in [16_INTERNET_STORAGE_AND_MINIMUMS.md](16_INTERNET_STORAGE_AND_MINIMUMS.md).
+
+The exam guide, the percent check, hearing those words, and printing do not ask Gemini. They work with no internet.
 
 | Job | Internet |
 |---|---|
@@ -16,12 +18,12 @@ No, for the work that matters on appointment day.
 | Check combined percents | No |
 | Look at the official page that shipped with the program | No |
 | Print the one-page sheet | No |
-| Speak instead of type | No |
-| Ask the question box | Yes, and a key stored on this computer |
+| Turn speech into text on this computer | No. This does not answer the question. |
+| Ask the helper | Yes, every time. A key without internet does nothing. |
 | Download a newer VA rule after install | Yes, optional |
 | Get the program the first time from the internet | Yes, once, unless someone copies it from a USB stick |
 
-A house with no internet can still use the exam guide, the percent check, and the spoken guides.
+A house with no internet can still use the exam guide, the percent check, and the spoken guides. It cannot use the helper.
 
 ## Can I give it to everyone?
 
@@ -127,9 +129,13 @@ If you only want to get ready for tomorrow, tap Get ready for my exam.
 
 ### 2. What works with no internet
 
-You can get ready for the exam with no internet. You can check percents with no internet. You can hear these guides with no internet. You can print your sheet with no internet. Speaking into the box also stays on this computer and does not need the internet.
+You can get ready for the exam with no internet. You can check percents with no internet. You can hear these guides with no internet. You can print your sheet with no internet.
 
-The question box is the part that needs the internet. It also needs a key saved on this computer. If the internet is down, that box says so in plain words, and the rest of the program stays open. Your notes stay on this computer. You do not lose the exam guide because the question box is resting.
+The helper is different. The helper is Gemini, and Gemini is on Google’s computers, not this one. The key in Settings is only a password for that call. If the internet is off, the helper has no answer. The screen will say that. It will not pretend to think on its own.
+
+If you tap Speak, this computer can write down your words. That is not the helper. Your words can sit in the box with no internet. An answer from the helper still waits until the internet is back.
+
+If the internet is down, the exam guide stays open. Your notes stay on this computer. You do not lose the guide because the helper is unavailable.
 
 Getting the program onto a computer the first time can use the internet once, if you download it. If someone brings it on a USB stick, that first copy does not need the internet either. After it is on the computer, appointment day does not depend on a connection.
 
@@ -193,7 +199,9 @@ If you want a person to look at your real file, use a free accredited helper. Th
 
 ### 9. Ask a question
 
-Tap Ask a question. If the question box is off, the program says so and tells you how to add a key, or how to keep going without one.
+Tap Ask a question. This is the helper. It needs the internet every time. Gemini is not stored on this computer. The key is only a password to Google. If there is no internet, the helper stops and says so. The exam guide is still there.
+
+If the helper is off because no key is saved, the program says how to add one, or how to keep going without one.
 
 Type a question, or tap Speak and ask it. Before anything leaves this computer, the program removes your name, claim number, date of birth, address, phone, and email if you typed them. Do not put those in the question.
 
