@@ -1,0 +1,230 @@
+# Plain answers and spoken guides
+
+Written 2026-12-31 for Ethan. This page is the plain copy of decisions that are also in the FRD, SRD, and scope lock. If a technical page disagrees with this page about internet, keys, one computer per person, or spoken guides, this page wins. No application code is in this folder yet.
+
+The program is for an 80-year-old who can read, or type, or speak, or listen. They can use any one of those. They do not need all four. After the program is on the computer, they use it alone.
+
+## Does it need the internet?
+
+No, for the work that matters on appointment day.
+
+| Job | Internet |
+|---|---|
+| Open the program | No |
+| Hear a guide | No |
+| Get ready for the exam | No |
+| Check combined percents | No |
+| Look at the official page that shipped with the program | No |
+| Print the one-page sheet | No |
+| Speak instead of type | No |
+| Ask the question box | Yes, and a key stored on this computer |
+| Download a newer VA rule after install | Yes, optional |
+| Get the program the first time from the internet | Yes, once, unless someone copies it from a USB stick |
+
+A house with no internet can still use the exam guide, the percent check, and the spoken guides.
+
+## Can I give it to everyone?
+
+Yes. Each person runs it on their own computer. There is no central computer and no shared account.
+
+Ways to hand it over:
+
+- Copy the program folder onto their computer.
+- Hand them a USB stick that contains the program.
+- They download it themselves.
+
+Their notes stay on the computer where they typed them. Copying the program does not copy another veteran's notes. The USB stick stores notes beside the program only when that stick is the copy they are using. Do not give someone your notes folder.
+
+Windows, Mac, and Linux each get their own double-click copy. No command line. No account. No Docker.
+
+## Do the requirement documents exist?
+
+Yes. Read these before anyone writes the program.
+
+| Doc | What it is |
+|---|---|
+| `docs/01_PRD_Product_Requirements.md` | Who it is for and what success looks like |
+| `docs/02_FRD_Functional_Requirements.md` | What it must do. FR-11 keys, FR-12 spoken guides, FR-13 own computer |
+| `docs/03_SRD_System_Requirements.md` | How it runs on one computer |
+| `docs/04_SCOPELOCK_AND_MILESTONES.md` | The closed feature list and the build order |
+| `docs/05_RISK_REGISTER.md` | Ways it could hurt someone, and the guard for each |
+| `docs/06_DATA_AND_RAG_ARCHITECTURE.md` | How official pages are stored on the computer |
+| `docs/07_UX_ACCESSIBILITY_SPEC.md` | Large type, hearing, speaking |
+| `docs/08_VA_DOMAIN_LITERATURE_AND_RESOURCES.md` | The VA rules the program is allowed to quote |
+| `docs/09_OSS_TOOLING_AND_LICENSE_AUDIT.md` | Open-source parts and licenses |
+| `pseudocode/` | The build steps, start to finish, still not code |
+
+Two pseudocode files are both numbered 09. The one to build is `09_PORTABLE_PACKAGING_AND_API_KEY_MANAGER.pseudo.md` because it includes the USB copy. Leave the other file in place until a person merges them. Do not delete it in passing.
+
+## Keys
+
+A key is optional. The exam guide and the percent check work with no key.
+
+The key is a private password from Google for the question box. It lives only on that veteran's computer. GitHub never contains a key. The program shows the last four characters so two keys can be told apart. It does not show the whole key again.
+
+On the key screen, four big buttons:
+
+1. Add a key. Paste it. Name it, such as "Home" or "Backup". Tap Test. The program says whether it worked.
+2. Use this key. One tap switches the question box to that key.
+3. Turn the question box off. The rest of the program keeps working.
+4. Remove a key. Notes and exam answers stay.
+
+If a key hits its limit, the program asks before it tries another saved key. If none work, it says the question box is off and the exam guide still works. It does not ask an 80-year-old to install a second program.
+
+## License
+
+The license is GPL-3.0-or-later. The full text is `LICENSE`.
+
+Anyone may use the program, share it, and change it. If they share a changed copy, they must share the source under the same license. A company cannot take it private and sell a locked version.
+
+GPL does not ban paying a person to copy it onto a computer or to sit with someone the first time. It bans closing the source. This project is for veterans and their families. The program stays free to inspect and to hand to the next veteran.
+
+The speech engine planned here is Piper from OHF-Voice/piper1-gpl. The engine is GPL-3.0-or-later. Each voice file has its own card. Before a voice is packed into the program, a person reads that card and keeps the card with the voice. If the card does not allow handing the voice to veterans, the program uses the computer's own built-in voice instead. That choice is not a new feature. It is the rule for the voice that is already in scope.
+
+## What is frozen
+
+Coding has not started. When it starts, the feature list is closed.
+
+In the first finished program:
+
+- One copy on each person's own computer, including a USB copy
+- Large type, one step on the screen, big buttons
+- Hear the guide, slower, pause, hear it again
+- Type, or tap Speak and talk
+- Exam prep, percent check, official page on the computer, one-page print
+- Optional question box with the person's own key, a source beside the answer, and private details stripped before anything is sent
+- Add, test, switch, and remove keys on that computer only
+- Tell the truth. No invented symptoms. No guess at the odds. No filing a claim. No diagnosis.
+
+Out, and not added later as a surprise:
+
+- A central computer that veterans log into
+- A key checked into GitHub
+- A second speech engine. The scope lock names one offline speech-to-text library. Do not also ship a second one.
+- Asking the veteran to install an extra local chat program
+- Filing forms, predicting a decision, or writing a medical opinion
+- New screens after coding starts
+
+After coding starts, the only changes are bug fixes and replacing a quoted VA rule when the official page has changed.
+
+## Spoken guides
+
+These are the words the Hear button speaks. The screen shows the same words. Every guide below is required. A build is not finished if one of these titles has no script.
+
+The voice says "tap" for a button. It does not say "click" only.
+
+### 1. First time the program opens
+
+Welcome. This program helps you get ready for a VA exam. It stays on this computer. It does not send your notes to VA.
+
+You can read the screen. You can tap Hear and I will say the same words. You can type. You can tap Speak and talk. Use whichever is easier. You can skip any question.
+
+Three jobs are on the home screen. Get ready for my exam. Check my percents. Ask a question. Ask a question needs the internet. The other two do not.
+
+Tap Hear on any screen if you do not want to read. Tap Slower if I am going too fast. Tap Pause if you need a moment. Tap Again to hear it from the start.
+
+If you only want to get ready for tomorrow, tap Get ready for my exam.
+
+### 2. What works with no internet
+
+You can get ready for the exam with no internet. You can check percents with no internet. You can hear these guides with no internet. You can print your sheet with no internet. Speaking into the box also stays on this computer and does not need the internet.
+
+The question box is the part that needs the internet. It also needs a key saved on this computer. If the internet is down, that box says so in plain words, and the rest of the program stays open. Your notes stay on this computer. You do not lose the exam guide because the question box is resting.
+
+Getting the program onto a computer the first time can use the internet once, if you download it. If someone brings it on a USB stick, that first copy does not need the internet either. After it is on the computer, appointment day does not depend on a connection.
+
+### 3. Give this program to another person
+
+You can give this program to another veteran. Put it on their computer, or hand them a USB stick that has the program on it.
+
+Their notes are theirs. Your notes are yours. Do not copy your notes folder onto their computer. If you use a USB stick, know that the notes you type while the stick is plugged in can sit on that stick. Take those notes off before you give the stick away, or use a new stick for them.
+
+They do not need your key. They can use the program with no key. If they want the question box, they add their own key on their computer.
+
+### 4. Add a key
+
+A key is optional. You can ignore this if you only want the exam guide.
+
+A key lets the question box ask for a plain-language answer. The key is a private password you get from Google. It stays on this computer. It is not put in the public project files.
+
+Here is the path. Tap Settings. Tap Add a key. If you do not have a key yet, tap Open the key page. That page is on the internet. Sign in. Create a key. Copy it. Come back to this program. Tap the big box. Paste. Type a name you will remember, such as Home. Tap Test this key.
+
+Wait for the voice. If it says the key works, tap Save. If it says the key was not accepted, copy it again. Look for a missing letter or an extra space. If it says there is no internet, the exam guide still works today.
+
+The screen then shows your name for the key and the last four characters. It does not show the whole key again.
+
+### 5. Switch keys, or turn the question box off
+
+Tap Settings. You will see each key by the name you gave it. Tap Use this key under the one you want. The voice says which name is on.
+
+To stop using the question box, tap Turn the question box off. Getting ready and checking percents keep working.
+
+If the program says this key has reached its limit, it will name any other key you already saved and ask before it switches. You can say no. If you say no, you still have the exam guide.
+
+### 6. Remove a key
+
+Tap Settings. Find the key by the name you gave it. Tap Remove under that name. The program asks you to confirm, so a stray tap does not throw the key away. Tap Remove again.
+
+That key is gone from this computer. It is not kept in a hidden copy. Your exam notes stay. Your percent notes stay. If that was your only key, the question box turns off. Getting ready for the exam and checking percents stay on the home screen. You can add a different key later. You do not have to add one at all.
+
+### 7. Get ready for the exam
+
+Tap Get ready for my exam. Pick the problem your appointment is about. If you do not see it, tap I do not see it and use your own words.
+
+The program asks one question at a time. Answer about your real life. A bad day counts. A good day counts. Do not invent pain. Do not copy someone else's story. Do not guess a diagnosis. If you do not know, say you do not know.
+
+For each question you can type, or tap Speak and talk, or tap Skip. When you have said something, tap Next.
+
+The program may say you have not yet talked about how often it happens, how long it lasts, or what a hard day stops you from doing. That is a reminder to tell the truth about the rest of the day. It is not a script to perform. Use your own words.
+
+When the questions end, tap Hear my sheet or Print my sheet. Take the sheet to the exam if you want. You can also go with nothing printed. Your memory and your own words are enough.
+
+This program does not file the claim and does not talk to VA for you.
+
+### 8. Check my percents
+
+Tap Check my percents. Enter one percent at a time. The percent is the number VA already uses, or the number you want to understand. This screen does math. It does not decide your claim.
+
+VA does not add the numbers the way school does. The program uses the public VA method. It also checks the rule for both arms or both legs, and it keeps the result that the rule says is better for you. At the end it rounds once.
+
+The screen shows the steps in plain words. Tap Hear the steps if you do not want to read them. The program does not promise that VA will grant those percents. It shows what the public math does with the numbers you typed.
+
+If you want a person to look at your real file, use a free accredited helper. This program will show you where that list is.
+
+### 9. Ask a question
+
+Tap Ask a question. If the question box is off, the program says so and tells you how to add a key, or how to keep going without one.
+
+Type a question, or tap Speak and ask it. Before anything leaves this computer, the program removes your name, claim number, date of birth, address, phone, and email if you typed them. Do not put those in the question.
+
+The answer comes back in plain words. Beside it, the program opens the official page it used. Tap Hear the answer. Tap Hear the official page. If the program cannot point at a page that is on this computer, it says it does not know. It does not guess.
+
+The answer is educational. It is not a decision from VA. It is not a doctor. It is not a lawyer.
+
+### 10. Hear this screen
+
+Every screen has Hear. Tap it. The voice reads the guide for this screen from the start. You do not have to read. You can sit and listen, then tap the same buttons the voice just named.
+
+Tap Slower if the voice is too fast. Tap Pause if you need quiet. Tap Again to hear the whole guide from the first sentence. The words stay on the screen while the voice speaks, so a person who wants to read along can do that. A person who does not want to read can ignore the words and listen.
+
+Hearing works with no internet. The voice is on this computer. If the voice cannot start, the same words remain on the screen in large type, and the buttons still work.
+
+### 11. Speak instead of typing
+
+When there is a box to fill, tap Speak. Talk in your normal voice. Tap Stop when you are done. The words land in the box. You can hear them back. You can change them. You can erase them.
+
+The talking stays on this computer. It is not sent to a stranger as audio.
+
+If the microphone does not work, the box still takes typing. You can also ask someone in the room to type while you talk to them. The program does not require a second person.
+
+### 12. Print the one-page sheet
+
+Tap Print my sheet. The sheet is one page in large type. It has the words you entered, the questions you still want to ask, and a reminder to tell the truth.
+
+You can print it, or save it on this computer. It is not sent to VA by this program. Read it before you take it. If a line is wrong, tap Back and fix your own words. The program will not rewrite your life to sound worse or better than it is.
+
+### 13. What this program will never do
+
+This program will not tell you to lie. It will not tell you to exaggerate. It will not hand you a story to memorize. It will not file a claim. It will not tell you the odds. It will not say you have a disease. It will not send your notes to a central computer. It will not put your key on the internet project. It will not keep working on a new idea once the build has started. Fixes and updated official wording are the only changes after that.
+
+If you want a person on your side for the claim, ask a free accredited representative. The program keeps a link to VA's list.
