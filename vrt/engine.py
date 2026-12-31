@@ -411,8 +411,10 @@ def calculate_va_rating(disabilities: List[Disability]) -> RatingResult:
                 + (f" with § 4.26(d) exclusion of {excluded_n} rating(s)" if excluded_n else "")
             )
 
+    # Evaluate TDIU schedular eligibility and check for § 4.14 pyramiding overlaps.
     tdiu = evaluate_tdiu(compensable, best_rounded)
     warnings = _check_pyramiding(compensable)
+    # Return immutable RatingResult with exact CFR citations.
     return RatingResult(
         combined_percent=best_rounded,
         raw_percent=float(best_raw),
@@ -507,9 +509,11 @@ def screen_presumptives(
     Returns:
         PresumptiveMatch if the date range overlaps the qualifying window, else None.
     """
+    # Validate chronological ordering of service dates before overlap check.
     if start_date > end_date:
         raise ValueError("start_date must not be after end_date")
 
+    # Normalize location string to match AGENT_ORANGE_LOCATIONS keys.
     key = location.strip().lower().replace(" ", "_")
     entry = AGENT_ORANGE_LOCATIONS.get(key)
     if entry is None:
@@ -526,3 +530,130 @@ def screen_presumptives(
         conditions=list(HERBICIDE_CONDITIONS),
         one_year_manifestation_conditions=list(ONE_YEAR_HERBICIDE_CONDITIONS),
     )
+
+
+def screen_all_eras_and_service_status(
+    service_category: str,
+    days_until_separation: Optional[int] = None,
+    months_since_separation: Optional[int] = None,
+) -> List[BenefitAlert]:
+    """Provide tailored statutory pathways for ANY veteran era or active-duty member.
+
+    Args:
+        service_category: One of "active_duty_bdd", "recently_separated", "gulf_war_post911",
+            "camp_lejeune", "radiation", "former_pow", "mst", or "vietnam".
+        days_until_separation: Remaining active-duty days (used for BDD 90..180 window).
+        months_since_separation: Months since discharge (used for 1-year chronic rule).
+
+    Returns:
+        List of BenefitAlert objects with exact 38 CFR / 38 U.S.C. citations.
+    """
+    # Validate input service category and normalize case/whitespace.
+    cat = service_category.strip().lower()
+    # Collect all statutory alerts matched for this service member or veteran.
+    alerts: List[BenefitAlert] = []
+
+    # 1. Active-Duty Service Members — Benefits Delivery at Discharge (BDD).
+    # Filing 180 to 90 days before separation avoids post-discharge nexus hurdles.
+    if cat == "active_duty_bdd":
+        if days_until_separation is not None and 90 <= days_until_separation <= 180:
+            # Inside the official VA/DoD BDD window.
+            alerts.append(
+                BenefitAlert(
+                    title="Eligible Window: Benefits Delivery at Discharge (BDD)",
+                    citation="38 CFR § 3.303 & § 3.400(b)(2)",
+                    plain_explanation=(
+                        "You are in the 180-to-90 day BDD window. File with complete Service Treatment "
+                        "Records (STRs) and Separation Health Assessment Part A, and stay available for "
+                        "VA exams within 45 days."
+                    ),
+                )
+            )
+        else:
+            # Outside 90..180 days: guide service member to standard pre-discharge filing.
+            alerts.append(
+                BenefitAlert(
+                    title="Active-Duty Pre-Discharge Claim Planning",
+                    citation="38 CFR § 3.303",
+                    plain_explanation=(
+                        "If you have 90–180 days left, use BDD. If under 90 days remain, file a standard "
+                        "pre-discharge claim and keep copies of every Service Treatment Record (STR)."
+                    ),
+                )
+            )
+
+    # 2. Recently Separated (< 12 months) — 1-Year Chronic Diseases (§ 3.309(a)).
+    # Requires >=90 days continuous active service and >=10% manifestation within 1 year.
+    if cat == "recently_separated" or (
+        months_since_separation is not None and months_since_separation <= 12
+    ):
+        alerts.append(
+            BenefitAlert(
+                title="1-Year Post-Separation Chronic Disease Presumption",
+                citation="38 CFR § 3.307(a)(3) & § 3.309(a)",
+                plain_explanation=(
+                    "41 chronic conditions (including hypertension, arthritis, diabetes, and peptic ulcers) "
+                    "are presumed service-connected if >=10% disabling within 1 year of discharge "
+                    "(3 years for TB/Hansen's, 7 years for MS, any time for ALS under § 3.318)."
+                ),
+            )
+        )
+
+    # 3. Gulf War & Post-9/11 Burn Pit / MUCMI (38 U.S.C. §§ 1117, 1120).
+    # Covers both Track A MUCMIs (§ 3.317) and Track B respiratory/cancer presumptives (§ 3.320).
+    if cat == "gulf_war_post911":
+        alerts.append(
+            BenefitAlert(
+                title="Gulf War MUCMI & PACT Act Burn Pit Presumptives",
+                citation="38 U.S.C. §§ 1117, 1120; 38 CFR §§ 3.317, 3.320",
+                plain_explanation=(
+                    "Covers undiagnosed illnesses, Chronic Fatigue Syndrome, Fibromyalgia, IBS, "
+                    "12 respiratory conditions (asthma, rhinitis, sinusitis, COPD), and listed cancers."
+                ),
+            )
+        )
+
+    # 4. Camp Lejeune, Radiation, Former POW, and MST pathways.
+    # Each pathway removes or eases traditional nexus proof under specific statutes.
+    if cat == "camp_lejeune":
+        # >=30 days at Camp Lejeune / MCAS New River (1953-08-01 to 1987-12-31).
+        alerts.append(
+            BenefitAlert(
+                title="Camp Lejeune Contaminated Water Presumptives",
+                citation="38 CFR § 3.307(a)(7) & § 3.309(f)",
+                plain_explanation=">=30 days (Aug 1, 1953 – Dec 31, 1987) covers 8 presumptive diseases.",
+            )
+        )
+    if cat == "radiation":
+        # Atmospheric tests, Hiroshima/Nagasaki, DoE plants, Enewetak/Palomares/Thule.
+        alerts.append(
+            BenefitAlert(
+                title="Radiation-Exposed Veterans (incl. Enewetak, Palomares, Thule)",
+                citation="38 CFR § 3.309(d); 38 U.S.C. § 1112(c)",
+                plain_explanation="Covers 21 radiogenic cancers and diseases from qualifying radiation-risk activities.",
+            )
+        )
+    if cat == "former_pow":
+        # 8 any-length conditions + 11 additional conditions for >=30 days detention.
+        alerts.append(
+            BenefitAlert(
+                title="Former Prisoner of War (POW) Presumptives",
+                citation="38 CFR § 3.309(c)",
+                plain_explanation="Covers 8 conditions for any detention length and 11 more for >=30 days.",
+            )
+        )
+    if cat == "mst":
+        # Alternative corroborating behavioral markers under 38 CFR § 3.304(f)(5).
+        alerts.append(
+            BenefitAlert(
+                title="Military Sexual Trauma (MST) Alternative Markers",
+                citation="38 CFR § 3.304(f)(5)",
+                plain_explanation=(
+                    "VA cannot deny an MST claim solely for lacking an official report; behavioral markers "
+                    "(transfer requests, work drop, panic/depression, counselor/family statements) count."
+                ),
+            )
+        )
+
+    # Return all matched statutory alerts for this service status/era.
+    return alerts

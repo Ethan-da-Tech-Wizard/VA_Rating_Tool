@@ -18,6 +18,7 @@ from vrt.engine import (
     Disability,
     calculate_va_rating,
     round_to_nearest_10,
+    screen_all_eras_and_service_status,
     screen_presumptives,
     screen_smc_and_itf,
 )
@@ -154,6 +155,23 @@ class TestVRTMilestone1(unittest.TestCase):
         # Outside date window must return None.
         out = screen_presumptives("vietnam", date(1980, 1, 1), date(1981, 1, 1))
         self.assertIsNone(out)
+
+    def test_all_eras_and_active_duty_bdd(self) -> None:
+        """Verify BDD, 1-year chronic, Gulf War/Post-9/11, Camp Lejeune, Radiation, POW, and MST."""
+        # Active-duty BDD inside 90..180 day window.
+        bdd = screen_all_eras_and_service_status("active_duty_bdd", days_until_separation=120)
+        self.assertIn("BDD", bdd[0].title)
+
+        # Recently separated within 12 months triggers § 3.309(a).
+        recent = screen_all_eras_and_service_status("recently_separated", months_since_separation=6)
+        self.assertIn("1-Year", recent[0].title)
+
+        # Gulf War / Post-9/11, Camp Lejeune, Radiation, POW, and MST all return citations.
+        # Confirm every non-Vietnam statutory pathway returns at least one 38 CFR/USC citation.
+        for cat in ("gulf_war_post911", "camp_lejeune", "radiation", "former_pow", "mst"):
+            res = screen_all_eras_and_service_status(cat)
+            self.assertEqual(len(res), 1)
+            self.assertIn("38", res[0].citation)
 
     def test_pii_scrubber_strips_all_identifiers(self) -> None:
         """Verify names, SSNs, C-files, phones, emails, addresses, and dates are redacted."""
