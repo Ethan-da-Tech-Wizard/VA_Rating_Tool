@@ -30,14 +30,15 @@ VRT is composed of **7 modular subsystems**, each independently testable:
 ### FR-2: Deterministic VA Math, SMC & Presumptive Engine
 - **FR-2.1 Combined Rating Calculator (38 CFR § 4.25):**
   - Sort ratings descending.
-  - Iteratively compute `remaining = 100 - combined; combined += remaining * (rating / 100)` using exact integer/Decimal arithmetic (matching VA's step-by-step rounding/table behavior).
-  - Round final combined value to nearest 10% (ending in 5 rounds up).
+  - Each step is `combined = round_half_up(combined + (100 - combined) * rating / 100)` to a whole number before the next rating. This is the table step. Skipping it turns 60, 30, and 10 into 70 instead of 80.
+  - Round the final whole number to the nearest 10 once. 5 through 9 round up. 1 through 4 round down.
+  - Locked checks from the printed section: 60 with 30 is 72, which becomes 70. 50 with 30 is 65, which becomes 70. Bilateral 60, 20, 10, and 10, with the two 10s paired, becomes 60, 21, and 20, then 68, then 74, then 70.
 - **FR-2.2 Bilateral Factor with 2023 Exclusion Optimization (38 CFR § 4.26(d)):**
   - Identify paired extremity disabilities (left+right arm or left+right leg).
   - Compute combined rating WITH bilateral factor (+10% of bilateral subtotal) vs. WITHOUT bilateral exclusion subsets.
   - Automatically select and explain the **highest (most favorable)** legal result per the April 14, 2023 rule.
 - **FR-2.3 TDIU Eligibility Checker (38 CFR § 4.16):**
-  - Flag schedular TDIU eligibility when **1 disability ≥ 60%** OR **combined ≥ 70% with at least 1 disability ≥ 40%**.
+  - Flag schedular TDIU eligibility when one disability is at least 60%, or the combined degree is at least 70% and one disability is at least 40%. “One disability” includes the five § 4.16(a) groups: both arms or both legs (with the bilateral factor when it applies), one cause, one body system, combat injuries, and former-prisoner disabilities. A single line that ignores those groups is the wrong test.
   - Surface extraschedular note (§ 4.16(b)) when below thresholds but unable to maintain substantially gainful employment.
 - **FR-2.4 Special Monthly Compensation (SMC) Screener (38 CFR §§ 3.350, 3.352):**
   - **SMC-K (§ 3.350(a)):** Flag potential eligibility for anatomical loss / loss of use (e.g., ED secondary to diabetes/prostate cancer/medication even at 0%, loss of use of hand/foot/eye/hearing/aphonia; additive up to 3 awards).

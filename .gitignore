@@ -1,4 +1,4 @@
-# Local junk and secrets. This repo is docs and pseudocode only.
+# Local junk and secrets. Do not commit a virtualenv, a key, or a veteran note.
 .DS_Store
 .env
 .env.*

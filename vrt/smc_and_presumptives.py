@@ -186,7 +186,10 @@ def screen_presumptives(era_or_location: str) -> List[PresumptiveMatch]:
                 conditions=list(AGENT_ORANGE_CONDITIONS),
                 plain_english_note=(
                     "If you served in Vietnam (1962-01-09 to 1975-05-07) or other covered herbicide "
-                    "areas, VA presumes these conditions are service-connected without a nexus letter."
+                    "areas, VA presumes these conditions are service-connected without a nexus letter. "
+                    "Hypertension and MGUS are named in 38 U.S.C. § 1116(a)(2)(M) and (L). "
+                    "The eCFR § 3.309(e) issue dated 2026-08-27 does not print those two names. "
+                    "They still count under the statute. This is not a grant."
                 ),
             )
         )

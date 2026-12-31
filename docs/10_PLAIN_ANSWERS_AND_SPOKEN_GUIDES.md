@@ -1,6 +1,6 @@
 # Plain answers and spoken guides
 
-Written 2026-12-31 for Ethan. This page is the plain copy of decisions that are also in the FRD, SRD, and scope lock. If a technical page disagrees with this page about internet, keys, one computer per person, or spoken guides, this page wins. No application code is in this folder yet.
+Written 2026-12-31 for Ethan. This page is the plain copy of decisions that are also in the FRD, SRD, and scope lock. If a technical page disagrees with this page about internet, keys, one computer per person, or spoken guides, this page wins. The percent check now has code in `vrt/`. The helper, the document library, and the installer are not built yet.
 
 The program is for an 80-year-old who can read, or type, or speak, or listen. They can use any one of those. They do not need all four. After the program is on the computer, they use it alone.
 
@@ -236,3 +236,33 @@ You can print it, or save it on this computer. It is not sent to VA by this prog
 This program will not tell you to lie. It will not tell you to exaggerate. It will not hand you a story to memorize. It will not file a claim. It will not tell you the odds. It will not say you have a disease. It will not send your notes to a central computer. It will not put your key on the internet project. It will not keep working on a new idea once the build has started. Fixes and updated official wording are the only changes after that.
 
 If you want a person on your side for the claim, ask a free accredited representative. The program keeps a link to VA's list.
+
+### 14. Presumptive conditions
+
+Presumptive means VA may treat a condition as connected to service without a separate letter that says service caused it. You still need a diagnosis. You still need service in a place and a time the law covers. This program does not decide either one. It shows the list and the sentence in the law.
+
+Hypertension, which is high blood pressure, and MGUS are named in title 38 of the United States Code, section 1116. The regulation text for section 3.309(e) dated August 27, 2026 does not print those two names. They still count under the statute. Do not let a missing line in that regulation printout talk you out of asking a service officer.
+
+Other names on the herbicide list include type 2 diabetes, ischemic heart disease, and several cancers. A few conditions have to show up within one year of the last exposure. The screen says which ones. A match on the screen is not an approval and it is not a percent. Take the list to a free accredited veterans service officer. This program does not file the claim and does not promise a result.
+
+### 15. Unemployability
+
+Individual unemployability is a way some veterans are paid at the 100 percent rate when the service-connected conditions keep them from holding a steady job. The number rule is in section 4.16. One disability at 60 percent can meet it. A combined rating of 70 percent with one disability at 40 percent can meet it. One disability can be both arms, or both legs, or one cause, or one body system. Both arms include the bilateral factor.
+
+Two unrelated conditions are not one body system just because nobody typed a body area. This program will not glue them together to force a yes.
+
+A yes on the screen is not a grant. A no on the screen is not a denial. If the conditions stop you from working and the numbers fall short, the screen says to ask a service officer about the extraschedular note. The form people ask about is VA Form 21-8940. This program does not fill it in and does not send it.
+
+### 16. Extra monthly pay
+
+Special monthly compensation is extra pay on top of the combined percent. This program does not store dollar amounts. Dollar amounts change, and a wrong number on a screen is worse than no number. The current table is on VA's own site. Ask a service officer before you count on a figure.
+
+SMC-K is a flag for loss of use, including a creative organ. A diagnostic code of 7522 can raise that flag even at zero percent. SMC-S is a flag when one condition is 100 percent, or one condition is the reason for unemployability, and the other conditions combine to 60 percent or more. SMC-L is a flag when a person needs regular help with daily living. The form people ask about for that help is VA Form 21-2680.
+
+A flag is a reminder to ask. It is not an award. This program will not tell you that you qualify. It will not add up a dollar total.
+
+### 17. Intent to file
+
+An intent to file can hold a start date while you gather records. The rule is section 3.155. The form is VA Form 21-0966. VA can hold that date for up to one year. This program does not file the form. It does not promise a year of back pay. Back pay depends on decisions this program does not make.
+
+If you already have an intent to file, say so, and the reminder stays quiet. If you do not, the screen tells you the form name and that a free accredited representative can help you send it. Your notes stay on this computer. The reminder is not sent to VA by this program.

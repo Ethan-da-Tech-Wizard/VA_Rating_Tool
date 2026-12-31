@@ -41,6 +41,40 @@ FUNCTION combine_descending(values: List[Decimal]) -> Decimal:
         combined = round_half_up_int(Decimal(combined) + remaining * (Decimal(step_val) / Decimal(100)))
     RETURN Decimal(combined)
 
+FUNCTION subset_is_one_bilateral_factor(items) -> bool:
+    // Every rating in the subset must belong to a real pair.
+    // A lone arm or leg stays outside the 10 percent factor.
+    // Both arms and both legs may share ONE factor (38 CFR § 4.26(b)).
+    IF count(items) < 2:
+        RETURN false
+    Reject the subset if any item is not an arm, a leg, or a named muscle group.
+    Reject the subset if it has a left arm without a right arm, or the reverse.
+    Reject the subset if it has a left leg without a right leg, or the reverse.
+    Reject a muscle group that appears only once.
+    RETURN true when at least one complete pair remains.
+
+FUNCTION valid_paired_subsets(bilateral_pool) -> list:
+    // Do not drop a rating to make the search smaller.
+    // Above 12 limb ratings, try the full pool and each complete arm or leg pair.
+    // Otherwise try every subset of size 2 or more that passes subset_is_one_bilateral_factor.
+    RETURN those subsets.
+
+FUNCTION one_disability_score(group) -> whole number:
+    raw = combine_descending(percents in group)
+    // 38 CFR § 4.16(a)(1): both arms or both legs include the bilateral factor.
+    IF subset_is_one_bilateral_factor(group):
+        RETURN round_half_up_int(raw + 10 percent of raw, to a tenth then a whole number)
+    RETURN raw
+
+FUNCTION build_4_16a_groups(disabilities) -> list of groups:
+    // A group needs two or more ratings. One line is already one disability.
+    // Do not put every untagged rating into a fake body system named "general".
+    Groups: both arms, both legs, shared cause, named body system, combat, former POW.
+    RETURN only groups whose length is at least 2.
+
+FUNCTION first_100_id(disabilities) -> id or empty:
+    RETURN the id of the first disability whose percent is 100, else empty.
+
 // ============================================================================
 // 2. BILATERAL FACTOR + APRIL 2023 38 CFR § 4.26(d) MOST-FAVORABLE SUBSET
 // ============================================================================
@@ -83,8 +117,7 @@ FUNCTION evaluate_tdiu(disabilities: List[Disability], combined_pct: int) -> TDI
     // Single-disability aggregation groups under 38 CFR § 4.16(a):
     //   1) Both upper or both lower extremities  2) Common etiology/accident
     //   3) Single body system  4) Combat-incurred  5) Former POW
-    group_scores = [combine_descending([Decimal(d.percent) for d in grp])
-                    for grp in build_4_16a_groups(disabilities)]
+    group_scores = [one_disability_score(grp) for grp in build_4_16a_groups(disabilities)]
     max_single = max([Decimal(d.percent) for d in disabilities] + group_scores + [Decimal(0)])
     schedular = (max_single >= 60) OR (combined_pct >= 70 AND max_single >= 40)
     RETURN TDIUResult(schedular_eligible=schedular, extraschedular_38cfr_4_16b=(not schedular),

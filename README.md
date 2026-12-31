@@ -1,6 +1,19 @@
 # VA Rating Tool (`VRT`) — Finalized Documentation & Pseudocode
 
-> **Phase:** Finalized & Scope-Locked (`v1.0.0` Blueprint Complete — Ready for Build Approval)  
+> **Phase:** The percent check runs on this computer. The helper, the document library, and the installer are not built.  
+
+## Open the percent check
+
+From this folder:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m vrt.app
+```
+
+Then open `http://127.0.0.1:8765/` on this computer. The page does not save what you type. The helper is not on that page. Gemini is not on this computer.
+
 > **License:** **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)** — see [LICENSE](LICENSE). Copyleft guarantees VRT and any redistributed modifications stay open source so nobody can lock it up as proprietary software.  
 > **Connectivity & Portability:** **Decentralized & Portable** (runs on each veteran's own Windows, macOS, or Linux computer, or a USB drive—no central server). **Internet IS REQUIRED for Gemini AI coaching** (Gemini runs on Google's cloud servers, not locally; Google API keys do not work offline). Without internet, **AI chat is disabled** and only the deterministic non-AI tools (VA Math, SMC/TDIU/Presumptive screeners, local document search/viewer, offline voice STT/TTS, and printing) work.  
 > **Storage & Minimum Specs:** **~570–730 MB** full offline bundle (**~145–190 MB** minimal core without local voice/embeddings); requires **1.5 GB free disk** minimum (**3–5 GB** recommended), **4 GB RAM** minimum (**8 GB+** recommended), Windows 10 (1809+) / macOS 12+ (13.3+ for `onnxruntime` wheels) / Linux 64-bit. See [03_SRD_System_Requirements.md](docs/03_SRD_System_Requirements.md) for full details.  

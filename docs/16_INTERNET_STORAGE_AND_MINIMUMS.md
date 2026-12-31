@@ -80,4 +80,4 @@ The helper does not lower these numbers by running Gemini on the machine. Gemini
 
 ## A sentence that is easy to misread
 
-The scope lock says the Gemini coach “Works 100% offline with deterministic fallback if no API key is set.” That sentence is false if it means Gemini answers with no internet. It is true only for the non-AI pages that show up when the helper is off. This page wins on that point.
+The scope lock used to say the Gemini coach “Works 100% offline with deterministic fallback if no API key is set.” That sentence was false, and it has been replaced. Gemini, including `gemini-3.8-flash`, runs only at Google. Every helper answer needs the internet and a key on that computer. The exam guide, the percent check, hearing, and printing do not. This page wins if another page brings the old sentence back.

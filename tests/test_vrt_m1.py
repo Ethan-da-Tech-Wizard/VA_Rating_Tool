@@ -25,7 +25,12 @@ from vrt.privacy import PrivacyError, scrub_pii
 
 
 class TestVRTMilestone1(unittest.TestCase):
-    """Comprehensive unit tests for VRT Milestone M1 deterministic modules."""
+    """Comprehensive unit tests for VRT Milestone M1 deterministic modules.
+
+    These checks use the engine module.
+    The same printed numbers are also locked in test_m1_engines.
+    Both modules have to agree before a percent is shown.
+    """
 
     def test_rounding_no_decimal_truncation(self) -> None:
         """Verify 64.5 and 64.6 round half-up to 65 -> 70 (no int truncation bug)."""
@@ -49,6 +54,15 @@ class TestVRTMilestone1(unittest.TestCase):
         res = calculate_va_rating(items)
         self.assertEqual(res.combined_percent, 70)
         self.assertEqual(res.raw_percent, 65.0)
+        # 60 then 30 then 10 is 75 before the final step, which becomes 80.
+        # Skipping the per-step round would land on 70. That result is wrong.
+        stepped = calculate_va_rating([
+            Disability(id="s1", name="Back", dc_code="5237", percent=60),
+            Disability(id="s2", name="Mind", dc_code="9411", percent=30),
+            Disability(id="s3", name="Skin", dc_code="7806", percent=10),
+        ])
+        self.assertEqual(stepped.raw_percent, 75.0)
+        self.assertEqual(stepped.combined_percent, 80)
         # 50% + 30% = 70% combined with a 50% (>= 40%) rating -> schedularly TDIU eligible under § 4.16(a).
         self.assertTrue(res.tdiu.schedular_eligible)
 
@@ -77,6 +91,29 @@ class TestVRTMilestone1(unittest.TestCase):
         res_mixed = calculate_va_rating(mixed)
         self.assertGreaterEqual(res_mixed.combined_percent, 90)
         self.assertTrue(res_mixed.tdiu.schedular_eligible)
+
+        # Unpaired left arm stays outside the knee factor. Raw is 85, then 90.
+        # Pulling that arm into the factor produces 88. Do not accept 88.
+        unpaired = calculate_va_rating([
+            Disability(id="u1", name="Heart", dc_code="7005", percent=50),
+            Disability(id="u2", name="Left Knee", dc_code="5260", percent=20, limb="left_leg"),
+            Disability(id="u3", name="Right Knee", dc_code="5260", percent=20, limb="right_leg"),
+            Disability(id="u4", name="Left Arm", dc_code="5201", percent=50, limb="left_arm"),
+        ])
+        self.assertEqual(unpaired.raw_percent, 85.0)
+        self.assertEqual(unpaired.combined_percent, 90)
+
+        # Two untagged 40s are not one disability. Both arms at 40 and 30 are.
+        unrelated = calculate_va_rating([
+            Disability(id="n1", name="PTSD", dc_code="9411", percent=40),
+            Disability(id="n2", name="Knee", dc_code="5260", percent=40),
+        ])
+        self.assertFalse(unrelated.tdiu.schedular_eligible)
+        arms = calculate_va_rating([
+            Disability(id="b1", name="Left Arm", dc_code="5201", percent=40, limb="left_arm"),
+            Disability(id="b2", name="Right Arm", dc_code="5201", percent=30, limb="right_arm"),
+        ])
+        self.assertTrue(arms.tdiu.schedular_eligible)
 
     def test_tdiu_and_smc_and_pyramiding(self) -> None:
         """Verify TDIU § 4.16(a), SMC-K/S/L § 3.350, and § 4.14 pyramiding warning."""

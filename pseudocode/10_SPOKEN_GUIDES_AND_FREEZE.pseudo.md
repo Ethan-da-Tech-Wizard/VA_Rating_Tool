@@ -19,6 +19,10 @@ REQUIRED_GUIDE_TITLES = [
     "Speak instead of typing",
     "Print the one-page sheet",
     "What this program will never do",
+    "Presumptive conditions",
+    "Unemployability",
+    "Extra monthly pay",
+    "Intent to file",
 ]
 
 FUNCTION load_spoken_guides(doc_path) -> Map of title to script:
@@ -37,7 +41,9 @@ FUNCTION open_program():
     Do not look for a central computer.
     Do not open a network port toward the public internet.
     Show home with three jobs and the buttons Hear, Slower, Pause, Again.
-    Speak nothing until the person taps Hear, unless they already chose auto-hear.
+    On first open, speak "First time the program opens" with the computer voice.
+    If they chose quiet, do not speak. The same words stay on the screen.
+    Pause stops the voice. The exam guide and the percent check stay usable.
 
 FUNCTION hear(title):
     Speak load_spoken_guides()[title] with the offline voice.

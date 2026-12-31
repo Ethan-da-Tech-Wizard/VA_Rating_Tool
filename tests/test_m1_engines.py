@@ -20,13 +20,20 @@ Validates:
 from decimal import Decimal
 import unittest
 
+from vrt.engine import Disability as EngineDisability
+from vrt.engine import calculate_va_rating as engine_calculate
 from vrt.pii_scrubber import PrivacyError, scrub_pii
 from vrt.smc_and_presumptives import screen_presumptives, screen_smc_and_itf, suggest_secondaries
 from vrt.va_math import Disability, calculate_va_rating, round_to_nearest_10
 
 
 class TestVAMathAndTDIU(unittest.TestCase):
-    """Tests 38 CFR § 4.25, § 4.26(d), § 4.16(a), and § 3.324 math edge cases."""
+    """Tests 38 CFR § 4.25, § 4.26(d), § 4.16(a), and § 3.324 math edge cases.
+
+    The locked checks are the printed section examples.
+    60 then 30 then 10 is 75, which becomes 80.
+    An unpaired limb stays outside the bilateral factor.
+    """
 
     def test_decimal_rounding_does_not_truncate(self):
         """Verify 64.5 and 64.9 round to 65 -> 70 (not truncated to 64 -> 60)."""
@@ -76,6 +83,67 @@ class TestVAMathAndTDIU(unittest.TestCase):
         # 40 + 40% of 60 = 64% combined, AND single orthopedic body system = 64 >= 60 -> TDIU!
         self.assertTrue(res.tdiu.schedular_eligible)
         self.assertGreaterEqual(res.tdiu.max_single_or_grouped, 60)
+
+    def test_printed_steps_60_30_10_and_bilateral_example(self):
+        """Lock the printed § 4.25 and § 4.26 examples, and the unpaired-limb bug."""
+        # Both calculator modules must return the same raw number on the unpaired arm.
+        # 85 is the legal raw. 88 means the unpaired arm was pulled into the factor.
+        # 60, then 30, then 10. Each step rounds. The result is 75, which becomes 80.
+        stepped = calculate_va_rating([
+            Disability("1", "Back", "5237", 60),
+            Disability("2", "Mind", "9411", 30),
+            Disability("3", "Skin", "7806", 10),
+        ])
+        self.assertEqual(stepped.raw_percent, 75.0)
+        self.assertEqual(stepped.combined_percent, 80)
+
+        # Printed bilateral example: 60, 20, and two paired 10s. Raw 74 becomes 70.
+        printed = calculate_va_rating([
+            Disability("1", "Back", "5237", 60),
+            Disability("2", "Other", "5003", 20),
+            Disability("3", "Left Knee", "5260", 10, limb="left_leg"),
+            Disability("4", "Right Knee", "5260", 10, limb="right_leg"),
+        ])
+        self.assertEqual(printed.raw_percent, 74.0)
+        self.assertEqual(printed.combined_percent, 70)
+
+        # The unpaired arm stays out of the knee factor. Raw is 85, not 88.
+        unpaired = calculate_va_rating([
+            Disability("1", "Heart", "7005", 50),
+            Disability("2", "Left Knee", "5260", 20, limb="left_leg"),
+            Disability("3", "Right Knee", "5260", 20, limb="right_leg"),
+            Disability("4", "Left Arm", "5201", 50, limb="left_arm"),
+        ])
+        self.assertEqual(unpaired.raw_percent, 85.0)
+        self.assertEqual(unpaired.combined_percent, 90)
+        same = engine_calculate([
+            EngineDisability("1", "Heart", "7005", 50),
+            EngineDisability("2", "Left Knee", "5260", 20, limb="left_leg"),
+            EngineDisability("3", "Right Knee", "5260", 20, limb="right_leg"),
+            EngineDisability("4", "Left Arm", "5201", 50, limb="left_arm"),
+        ])
+        self.assertEqual(same.raw_percent, unpaired.raw_percent)
+        self.assertEqual(same.combined_percent, unpaired.combined_percent)
+
+    def test_tdiu_does_not_merge_unrelated_lines(self):
+        """Two untagged 40s are not one body system. Both arms at 40 and 30 are."""
+        # "general" is the default tag. It is not a body system.
+        # Gluing every untagged line together would mark two 40s as unemployability.
+        # Both arms use one bilateral factor, then that score is tested against 60.
+        unrelated = calculate_va_rating([
+            Disability("1", "PTSD", "9411", 40),
+            Disability("2", "Knee", "5260", 40),
+        ])
+        self.assertEqual(unrelated.combined_percent, 60)
+        self.assertFalse(unrelated.tdiu.schedular_eligible)
+        arms = calculate_va_rating([
+            Disability("1", "Left Arm", "5201", 40, limb="left_arm"),
+            Disability("2", "Right Arm", "5201", 30, limb="right_arm"),
+        ])
+        # 40 and 30 combine to 58. The bilateral factor makes that one disability 64.
+        self.assertEqual(arms.raw_percent, 64.0)
+        self.assertTrue(arms.tdiu.schedular_eligible)
+        self.assertGreaterEqual(arms.tdiu.max_single_or_grouped, 60)
 
     def test_two_zero_percent_disabilities_3_324_flag(self):
         """Two 0% ratings with 0% combined should trigger the § 3.324 flag."""

@@ -11,7 +11,11 @@
 #                  disability aggregation paths, plus § 4.16(b) extraschedular.
 #                - 38 CFR § 3.324 two-0% employability note.
 # ==============================================================================
-"""Deterministic VA Disability Rating Math & TDIU Eligibility Engine."""
+"""Deterministic VA Disability Rating Math & TDIU Eligibility Engine.
+
+Each combine step rounds to a whole number before the next rating.
+An unpaired arm or leg stays outside the bilateral factor.
+"""
 
 from __future__ import annotations
 
@@ -138,52 +142,98 @@ def combine_descending(values: List[Decimal]) -> Decimal:
     return Decimal(combined)
 
 
-def _has_valid_bilateral_pair(items: Tuple[Disability, ...] | List[Disability]) -> bool:
-    """Checks whether a subset contains at least one matching left+right pair.
+def _subset_is_one_bilateral_factor(items: Tuple[Disability, ...] | List[Disability]) -> bool:
+    """True only when every rating in the subset belongs to a real pair.
+
+    38 CFR § 4.26 gives one 10 percent factor to paired extremities. A lone
+    arm or leg must stay outside that subtotal. Putting it inside changes the
+    raw combined number. Both arms and both legs may sit in the same subset:
+    § 4.26(b) applies one factor to all four, not two factors.
 
     Args:
-        items: Candidate bilateral disabilities.
+        items: Candidate disabilities for one bilateral subtotal.
 
     Returns:
-        True if both arms, both legs, or 2+ in the same paired muscle group exist.
+        True when the subset is a legal single bilateral factor.
     """
-    limbs = {d.limb for d in items}
-    # Check upper extremity pair (left + right arm)
-    if "left_arm" in limbs and "right_arm" in limbs:
-        return True
-    # Check lower extremity pair (left + right leg)
-    if "left_leg" in limbs and "right_leg" in limbs:
-        return True
-    # Check paired skeletal muscle groups under 38 CFR § 4.26(a)
+    group = list(items)
+    # One rating cannot be a pair.
+    if len(group) < 2:
+        return False
+    arms = [d for d in group if d.limb in {"left_arm", "right_arm"}]
+    legs = [d for d in group if d.limb in {"left_leg", "right_leg"}]
+    muscles = [d for d in group if d.limb == "paired_skeletal_muscle"]
+    known = len(arms) + len(legs) + len(muscles)
+    # A body rating, or any unknown limb tag, does not belong in the factor.
+    if known != len(group):
+        return False
+    # Both sides of a pair are required. One side plus the other pair is not enough.
+    if arms and {d.limb for d in arms} != {"left_arm", "right_arm"}:
+        return False
+    if legs and {d.limb for d in legs} != {"left_leg", "right_leg"}:
+        return False
     muscle_counts: Dict[str, int] = {}
-    for d in items:
-        if d.limb == "paired_skeletal_muscle" and d.muscle_group:
-            muscle_counts[d.muscle_group] = muscle_counts.get(d.muscle_group, 0) + 1
-            if muscle_counts[d.muscle_group] >= 2:
-                return True
-    return False
+    for item in muscles:
+        # A muscle rating with no group name cannot be paired.
+        if not item.muscle_group:
+            return False
+        muscle_counts[item.muscle_group] = muscle_counts.get(item.muscle_group, 0) + 1
+    if any(count < 2 for count in muscle_counts.values()):
+        return False
+    return bool(arms or legs or muscles)
 
 
 def _valid_paired_subsets(bilateral_pool: List[Disability]) -> List[Tuple[Disability, ...]]:
-    """Generates candidate subsets containing at least one valid bilateral pair.
+    """Builds the subsets § 4.26(d) compares, without dropping a rating.
 
     Args:
-        bilateral_pool: Compensable disabilities with non-"none" limb values.
+        bilateral_pool: Compensable disabilities whose limb is not "none".
 
     Returns:
-        List of subsets to evaluate under the 38 CFR § 4.26(d) exception.
+        Subsets that are each one legal bilateral factor. Ratings left out of a
+        subset are combined afterwards. They are never discarded.
     """
-    if not _has_valid_bilateral_pair(bilateral_pool):
-        return []
-    # Cap combinatorial explosion if a profile has >10 bilateral ratings
-    pool = bilateral_pool[:10]
+    # More than 12 limb ratings: do not try every combination, and do not slice
+    # someone off the list. Try the whole pool and each complete arm or leg pair.
+    if len(bilateral_pool) > 12:
+        candidates: List[Tuple[Disability, ...]] = []
+        full = tuple(bilateral_pool)
+        if _subset_is_one_bilateral_factor(full):
+            candidates.append(full)
+        arms = tuple(d for d in bilateral_pool if d.limb in {"left_arm", "right_arm"})
+        legs = tuple(d for d in bilateral_pool if d.limb in {"left_leg", "right_leg"})
+        if _subset_is_one_bilateral_factor(arms):
+            candidates.append(arms)
+        if _subset_is_one_bilateral_factor(legs):
+            candidates.append(legs)
+        if _subset_is_one_bilateral_factor(arms + legs):
+            candidates.append(arms + legs)
+        return candidates
     subsets: List[Tuple[Disability, ...]] = []
-    # Always include the full bilateral pool first, then smaller subsets
-    for size in range(len(pool), 1, -1):
-        for combo in combinations(pool, size):
-            if _has_valid_bilateral_pair(combo):
+    # Full pool first, then smaller subsets, so a tie keeps the full pair.
+    for size in range(len(bilateral_pool), 1, -1):
+        for combo in combinations(bilateral_pool, size):
+            if _subset_is_one_bilateral_factor(combo):
                 subsets.append(combo)
     return subsets
+
+
+def _one_disability_score(group: List[Disability]) -> Decimal:
+    """Score one § 4.16(a) group. Extremity pairs include the bilateral factor.
+
+    Args:
+        group: Disabilities the regulation treats as one disability.
+
+    Returns:
+        Whole-number score used against the 60 and 40 thresholds.
+    """
+    raw = combine_descending([Decimal(item.percent) for item in group])
+    # Item (1) says both arms or both legs include the bilateral factor.
+    # A body-system group that also contains a non-limb rating does not.
+    if _subset_is_one_bilateral_factor(group):
+        bonus = (raw * Decimal("0.10")).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+        return Decimal(round_half_up_int(raw + bonus))
+    return raw
 
 
 def _build_4_16a_groups(disabilities: List[Disability]) -> List[List[Disability]]:
@@ -236,8 +286,8 @@ def evaluate_tdiu(disabilities: List[Disability], combined_pct: int) -> TDIUResu
     Returns:
         TDIUResult detailing schedular eligibility and plain-English guidance.
     """
-    # Compute combined score for each § 4.16(a) aggregation group
-    group_scores = [combine_descending([Decimal(d.percent) for d in grp]) for grp in _build_4_16a_groups(disabilities)]
+    # Score each § 4.16(a) group. Paired arms or legs include the 10 percent factor.
+    group_scores = [_one_disability_score(grp) for grp in _build_4_16a_groups(disabilities)]
     individual_scores = [Decimal(d.percent) for d in disabilities]
     max_single = int(max(individual_scores + group_scores + [Decimal(0)]))
 

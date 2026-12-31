@@ -108,7 +108,7 @@ class PresumptiveMatch:
 
 # Verified Agent Orange / PACT Act locations and inclusive service date windows.
 AGENT_ORANGE_LOCATIONS: Dict[str, Tuple[date, date, str]] = {
-    "vietnam": (date(1962, 1, 9), date(1975, 5, 7), "38 CFR § 3.307(a)(6) / Blue Water Navy Act"),
+    "vietnam": (date(1962, 1, 9), date(1975, 5, 7), "38 CFR § 3.307(a)(6); 38 U.S.C. § 1116(a)(2)"),
     "thailand": (date(1962, 1, 9), date(1976, 6, 30), "38 U.S.C. § 1116 (PACT Act)"),
     "laos": (date(1965, 12, 1), date(1969, 9, 30), "38 U.S.C. § 1116 (PACT Act)"),
     "cambodia_mimot_krek": (date(1969, 4, 16), date(1969, 4, 30), "38 U.S.C. § 1116 (PACT Act)"),
@@ -234,11 +234,24 @@ def _valid_paired_subsets(pool: List[Disability]) -> List[Tuple[Disability, ...]
     Returns:
         List of valid paired subsets (bounded for safety on large lists).
     """
-    # Cap subset search at 12 bilateral items (2^12 = 4096) to prevent combinatorial stalls.
-    capped = pool[:12]
+    # Above 12 limb ratings, do not try every combination and do not drop a person.
+    if len(pool) > 12:
+        candidates: List[Tuple[Disability, ...]] = []
+        full = tuple(pool)
+        if _is_valid_bilateral_subset(full):
+            candidates.append(full)
+        arms = tuple(d for d in pool if d.limb in ("left_arm", "right_arm"))
+        legs = tuple(d for d in pool if d.limb in ("left_leg", "right_leg"))
+        if _is_valid_bilateral_subset(arms):
+            candidates.append(arms)
+        if _is_valid_bilateral_subset(legs):
+            candidates.append(legs)
+        if _is_valid_bilateral_subset(arms + legs):
+            candidates.append(arms + legs)
+        return candidates
     subsets: List[Tuple[Disability, ...]] = []
-    for size in range(2, len(capped) + 1):
-        for combo in combinations(capped, size):
+    for size in range(2, len(pool) + 1):
+        for combo in combinations(pool, size):
             if _is_valid_bilateral_subset(combo):
                 subsets.append(combo)
     return subsets
@@ -254,32 +267,51 @@ def _build_4_16a_groups(disabilities: List[Disability]) -> List[List[Disability]
         List of disability groups treated as one disability for TDIU thresholds.
     """
     groups: List[List[Disability]] = []
-    # 1. Both upper or both lower extremities.
+    # 1. Both upper or both lower extremities. One lone arm is already one line.
     uppers = [d for d in disabilities if d.limb in ("left_arm", "right_arm")]
     lowers = [d for d in disabilities if d.limb in ("left_leg", "right_leg")]
-    if uppers:
+    if len(uppers) >= 2:
         groups.append(uppers)
-    if lowers:
+    if len(lowers) >= 2:
         groups.append(lowers)
 
-    # 2. Common etiology or single accident.
+    # 2. Common etiology or single accident. A single line does not need a group.
     by_etiology: Dict[str, List[Disability]] = {}
     for d in disabilities:
         if d.etiology:
             by_etiology.setdefault(d.etiology, []).append(d)
-    groups.extend(by_etiology.values())
+    groups.extend([grp for grp in by_etiology.values() if len(grp) >= 2])
 
-    # 3. Single body system.
+    # 3. Single body system. "general" is the default tag, not a real body system.
+    #    Lumping every untagged rating together marks two unrelated 40s as TDIU.
     by_system: Dict[str, List[Disability]] = {}
     for d in disabilities:
-        by_system.setdefault(d.body_system, []).append(d)
-    groups.extend(by_system.values())
+        if d.body_system and d.body_system != "general":
+            by_system.setdefault(d.body_system, []).append(d)
+    groups.extend([grp for grp in by_system.values() if len(grp) >= 2])
 
-    # 4 & 5. Combat-incurred or former POW disabilities.
+    # 4 & 5. Combat-incurred or former POW disabilities. The flag is shared.
     combat_pow = [d for d in disabilities if d.is_combat_or_pow]
-    if combat_pow:
+    if len(combat_pow) >= 2:
         groups.append(combat_pow)
     return groups
+
+
+def _one_disability_score(group: List[Disability]) -> Decimal:
+    """Score one § 4.16(a) group. A true limb pair includes the bilateral factor.
+
+    Args:
+        group: Disabilities treated as one disability for the 60 and 40 tests.
+
+    Returns:
+        Whole-number score. Both arms at 40 and 30 become 64, which meets 60.
+    """
+    raw = combine_descending([Decimal(item.percent) for item in group])
+    # Only a subset that is itself one legal bilateral factor gets the 10 percent.
+    if _is_valid_bilateral_subset(tuple(group)):
+        bonus = (raw * Decimal("0.10")).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+        return Decimal(round_half_up_int(raw + bonus))
+    return raw
 
 
 def evaluate_tdiu(disabilities: List[Disability], combined_pct: int) -> TDIUResult:
@@ -292,10 +324,8 @@ def evaluate_tdiu(disabilities: List[Disability], combined_pct: int) -> TDIUResu
     Returns:
         TDIUResult indicating schedular eligibility and extraschedular note.
     """
-    group_scores = [
-        combine_descending([Decimal(d.percent) for d in grp])
-        for grp in _build_4_16a_groups(disabilities)
-    ]
+    # Paired extremities include the bilateral factor, as § 4.16(a)(1) requires.
+    group_scores = [_one_disability_score(grp) for grp in _build_4_16a_groups(disabilities)]
     max_single = max(
         [Decimal(d.percent) for d in disabilities] + group_scores + [Decimal(0)]
     )
