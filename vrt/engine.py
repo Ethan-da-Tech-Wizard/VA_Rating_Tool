@@ -1,0 +1,498 @@
+#!/usr/bin/env python3
+"""
+PROGRAM:       vrt/engine.py - Deterministic VA Math, Bilateral § 4.26(d), TDIU, SMC & Presumptives.
+PROGRAMMER:    Magi 3 (antigravity)
+LAST MODIFIED: 2026-12-31
+PURPOSE:       Implements 100% deterministic, citation-backed VA disability math and
+               screening rules per 38 CFR Part 3, Part 4, and 38 U.S.C. § 1116 (PACT Act):
+                 - 38 CFR § 4.25: Whole-person remaining-efficiency combined rating & rounding.
+                 - 38 CFR § 4.26(d): Bilateral Factor (+10%) with April 2023 exclusion rule.
+                 - 38 CFR § 4.16(a)/(b): TDIU schedular aggregation & extraschedular flag.
+                 - 38 CFR § 3.350: Special Monthly Compensation (SMC-K, SMC-S, SMC-L).
+                 - 38 CFR § 3.155: Intent to File (VA Form 21-0966) effective-date reminder.
+                 - 38 CFR § 4.14: Avoidance of pyramiding warnings.
+                 - 38 CFR §§ 3.307, 3.309(e) & 38 U.S.C. § 1116: Agent Orange & PACT Act screener.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal, ROUND_HALF_UP
+from itertools import combinations
+from typing import Any, Dict, List, Literal, Optional, Tuple
+
+
+# Valid limb categories for 38 CFR § 4.26 bilateral factor pairing.
+LimbType = Literal[
+    "none",
+    "left_arm",
+    "right_arm",
+    "left_leg",
+    "right_leg",
+    "paired_skeletal_muscle",
+]
+
+
+@dataclass(frozen=True)
+class Disability:
+    """Represents a single service-connected or claimed VA disability.
+
+    Attributes:
+        id: Unique identifier within the veteran's local list.
+        name: Plain-English condition name.
+        dc_code: 4-digit VASRD Diagnostic Code string (e.g. "5260", "7522").
+        percent: Schedular rating percentage (0..100 in steps of 10).
+        limb: Extremity/muscle category for 38 CFR § 4.26 bilateral pairing.
+        muscle_group: Optional muscle-group tag for paired skeletal muscles.
+        body_system: Body system key (e.g. "orthopedic", "neuropsychiatric").
+        etiology: Optional shared etiology / single accident ID for § 4.16(a).
+        is_combat_or_pow: True when incurred in combat or as a former POW.
+    """
+
+    id: str
+    name: str
+    dc_code: str = ""
+    percent: int = 0
+    limb: LimbType = "none"
+    muscle_group: Optional[str] = None
+    body_system: str = "general"
+    etiology: Optional[str] = None
+    is_combat_or_pow: bool = False
+
+
+@dataclass(frozen=True)
+class TDIUResult:
+    """Result of 38 CFR § 4.16(a)/(b) Individual Unemployability evaluation."""
+
+    schedular_eligible: bool
+    extraschedular_38cfr_4_16b: bool
+    max_single_or_group: int
+    form: str = "VA Form 21-8940"
+    citation: str = "38 CFR § 4.16(a)/(b)"
+
+
+@dataclass(frozen=True)
+class BenefitAlert:
+    """Structured alert for SMC, Intent to File, or Pyramiding reminders."""
+
+    title: str
+    citation: str
+    plain_explanation: str
+
+
+@dataclass(frozen=True)
+class RatingResult:
+    """Complete deterministic output of `calculate_va_rating`."""
+
+    combined_percent: int
+    raw_percent: float
+    bilateral_note: str
+    tdiu: TDIUResult
+    zero_pct_3_324_note: bool
+    pyramiding_warnings: List[BenefitAlert] = field(default_factory=list)
+    cfr_refs: List[str] = field(
+        default_factory=lambda: ["38 CFR § 4.25", "38 CFR § 4.26(d)", "38 CFR § 4.16(a)"]
+    )
+
+
+@dataclass(frozen=True)
+class PresumptiveMatch:
+    """Represents a qualifying Vietnam / PACT Act presumptive exposure match."""
+
+    location: str
+    citation: str
+    conditions: List[str]
+    one_year_manifestation_conditions: List[str]
+
+
+# Verified Agent Orange / PACT Act locations and inclusive service date windows.
+AGENT_ORANGE_LOCATIONS: Dict[str, Tuple[date, date, str]] = {
+    "vietnam": (date(1962, 1, 9), date(1975, 5, 7), "38 CFR § 3.307(a)(6) / Blue Water Navy Act"),
+    "thailand": (date(1962, 1, 9), date(1976, 6, 30), "38 U.S.C. § 1116 (PACT Act)"),
+    "laos": (date(1965, 12, 1), date(1969, 9, 30), "38 U.S.C. § 1116 (PACT Act)"),
+    "cambodia_mimot_krek": (date(1969, 4, 16), date(1969, 4, 30), "38 U.S.C. § 1116 (PACT Act)"),
+    "guam_american_samoa": (date(1962, 1, 9), date(1980, 7, 31), "38 U.S.C. § 1116 (PACT Act)"),
+    "johnston_atoll": (date(1972, 1, 1), date(1977, 9, 30), "38 U.S.C. § 1116 (PACT Act)"),
+    "korean_dmz": (date(1967, 9, 1), date(1971, 8, 31), "38 CFR § 3.307(a)(6) / PACT Act"),
+}
+
+# Verified herbicide presumptive conditions (38 CFR § 3.309(e) + 38 U.S.C. § 1116 PACT Act).
+HERBICIDE_CONDITIONS: List[str] = [
+    "Hypertension (High Blood Pressure) [PACT Act]",
+    "Monoclonal Gammopathy of Undetermined Significance (MGUS) [PACT Act]",
+    "Type 2 Diabetes Mellitus",
+    "Ischemic Heart Disease",
+    "Hypothyroidism",
+    "Parkinson's Disease / Parkinsonism",
+    "Prostate Cancer",
+    "Bladder Cancer",
+    "Respiratory Cancers (Lung, Bronchus, Larynx, Trachea)",
+    "Chronic B-Cell Leukemias (including Hairy Cell)",
+    "Hodgkin's Lymphoma",
+    "Non-Hodgkin's Lymphoma",
+    "Multiple Myeloma",
+    "Soft-Tissue Sarcomas",
+    "AL Amyloidosis",
+]
+
+# Conditions requiring >=10% manifestation within 1 year of last exposure.
+ONE_YEAR_HERBICIDE_CONDITIONS: List[str] = [
+    "Chloracne (or consistent acneform disease)",
+    "Porphyria Cutanea Tarda",
+    "Early-Onset Peripheral Neuropathy",
+]
+
+
+def round_half_up_int(value: Decimal) -> int:
+    """Round a Decimal to the nearest whole integer using standard half-up rounding.
+
+    Args:
+        value: Exact Decimal value to round.
+
+    Returns:
+        Rounded integer value.
+    """
+    # Use ROUND_HALF_UP so .5 always rounds upward per VA combined-table rules.
+    return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+
+def round_to_nearest_10(value: Decimal) -> int:
+    """Round a combined rating to the nearest 10% (ending in 5 rounds up).
+
+    Args:
+        value: Combined rating as a Decimal (0..100).
+
+    Returns:
+        Final VA combined percentage (0..100 in multiples of 10).
+    """
+    # Round fractional decimals to a whole integer first to prevent truncation bugs (64.6 -> 65 -> 70).
+    whole = round_half_up_int(value)
+    remainder = whole % 10
+    if remainder >= 5:
+        return min(100, whole + (10 - remainder))
+    return max(0, whole - remainder)
+
+
+def combine_descending(values: List[Decimal]) -> Decimal:
+    """Combine disability ratings highest-to-lowest under 38 CFR § 4.25.
+
+    Args:
+        values: Sequence of Decimal percentages (> 0).
+
+    Returns:
+        Unrounded combined whole-number Decimal (0..100) prior to final nearest-10 rounding.
+    """
+    # Filter non-compensable values and sort strictly descending.
+    ordered = sorted([Decimal(v) for v in values if v > 0], reverse=True)
+    if not ordered:
+        return Decimal(0)
+
+    # Start with the highest single disability, then apply each next to remaining efficiency.
+    combined = round_half_up_int(ordered[0])
+    for val in ordered[1:]:
+        step_val = round_half_up_int(val)
+        remaining = Decimal(100 - combined)
+        combined = round_half_up_int(
+            Decimal(combined) + remaining * (Decimal(step_val) / Decimal(100))
+        )
+    return Decimal(combined)
+
+
+def _is_valid_bilateral_subset(subset: Tuple[Disability, ...]) -> bool:
+    """Check whether a subset of disabilities forms valid L+R bilateral pairs.
+
+    Args:
+        subset: Candidate tuple of extremity disabilities.
+
+    Returns:
+        True when every disability in the subset participates in a matching L+R pair.
+    """
+    limbs = {d.limb for d in subset}
+    arms_ok = ("left_arm" in limbs and "right_arm" in limbs)
+    legs_ok = ("left_leg" in limbs and "right_leg" in limbs)
+
+    # Reject any disability whose opposite extremity is missing from this candidate subset.
+    for item in subset:
+        if item.limb in ("left_arm", "right_arm") and not arms_ok:
+            return False
+        if item.limb in ("left_leg", "right_leg") and not legs_ok:
+            return False
+        if item.limb == "paired_skeletal_muscle":
+            same_group = [x for x in subset if x.muscle_group and x.muscle_group == item.muscle_group]
+            if len(same_group) < 2:
+                return False
+    return arms_ok or legs_ok or any(d.limb == "paired_skeletal_muscle" for d in subset)
+
+
+def _valid_paired_subsets(pool: List[Disability]) -> List[Tuple[Disability, ...]]:
+    """Generate valid bilateral subsets to evaluate 38 CFR § 4.26(d) optimization.
+
+    Args:
+        pool: Compensable disabilities eligible for bilateral pairing.
+
+    Returns:
+        List of valid paired subsets (bounded for safety on large lists).
+    """
+    # Cap subset search at 12 bilateral items (2^12 = 4096) to prevent combinatorial stalls.
+    capped = pool[:12]
+    subsets: List[Tuple[Disability, ...]] = []
+    for size in range(2, len(capped) + 1):
+        for combo in combinations(capped, size):
+            if _is_valid_bilateral_subset(combo):
+                subsets.append(combo)
+    return subsets
+
+
+def _build_4_16a_groups(disabilities: List[Disability]) -> List[List[Disability]]:
+    """Group disabilities by 38 CFR § 4.16(a) single-disability aggregation categories.
+
+    Args:
+        disabilities: List of compensable disabilities.
+
+    Returns:
+        List of disability groups treated as one disability for TDIU thresholds.
+    """
+    groups: List[List[Disability]] = []
+    # 1. Both upper or both lower extremities.
+    uppers = [d for d in disabilities if d.limb in ("left_arm", "right_arm")]
+    lowers = [d for d in disabilities if d.limb in ("left_leg", "right_leg")]
+    if uppers:
+        groups.append(uppers)
+    if lowers:
+        groups.append(lowers)
+
+    # 2. Common etiology or single accident.
+    by_etiology: Dict[str, List[Disability]] = {}
+    for d in disabilities:
+        if d.etiology:
+            by_etiology.setdefault(d.etiology, []).append(d)
+    groups.extend(by_etiology.values())
+
+    # 3. Single body system.
+    by_system: Dict[str, List[Disability]] = {}
+    for d in disabilities:
+        by_system.setdefault(d.body_system, []).append(d)
+    groups.extend(by_system.values())
+
+    # 4 & 5. Combat-incurred or former POW disabilities.
+    combat_pow = [d for d in disabilities if d.is_combat_or_pow]
+    if combat_pow:
+        groups.append(combat_pow)
+    return groups
+
+
+def evaluate_tdiu(disabilities: List[Disability], combined_pct: int) -> TDIUResult:
+    """Evaluate 38 CFR § 4.16(a)/(b) TDIU schedular eligibility.
+
+    Args:
+        disabilities: List of compensable disabilities.
+        combined_pct: Final rounded combined percentage (0..100).
+
+    Returns:
+        TDIUResult indicating schedular eligibility and extraschedular note.
+    """
+    group_scores = [
+        combine_descending([Decimal(d.percent) for d in grp])
+        for grp in _build_4_16a_groups(disabilities)
+    ]
+    max_single = max(
+        [Decimal(d.percent) for d in disabilities] + group_scores + [Decimal(0)]
+    )
+    max_int = round_half_up_int(max_single)
+    schedular = (max_int >= 60) or (combined_pct >= 70 and max_int >= 40)
+    return TDIUResult(
+        schedular_eligible=schedular,
+        extraschedular_38cfr_4_16b=not schedular,
+        max_single_or_group=max_int,
+    )
+
+
+def _check_pyramiding(disabilities: List[Disability]) -> List[BenefitAlert]:
+    """Detect potential 38 CFR § 4.14 pyramiding overlaps across diagnostic codes.
+
+    Args:
+        disabilities: List of disabilities entered by the user.
+
+    Returns:
+        List of plain-English pyramiding warnings.
+    """
+    warnings: List[BenefitAlert] = []
+    # Mental health ratings (DC 92xx–94xx) are generally combined into one § 4.130 rating.
+    mental = [d for d in disabilities if d.dc_code.startswith(("92", "93", "94"))]
+    if len(mental) > 1:
+        warnings.append(
+            BenefitAlert(
+                title="Multiple Mental Health Conditions Selected",
+                citation="38 CFR § 4.14 & § 4.130",
+                plain_explanation=(
+                    "VA usually combines mental health conditions (like PTSD, anxiety, and depression) "
+                    "into one overall rating rather than rating each separately."
+                ),
+            )
+        )
+    return warnings
+
+
+def calculate_va_rating(disabilities: List[Disability]) -> RatingResult:
+    """Compute VA combined rating with 38 CFR § 4.26(d) bilateral optimization.
+
+    Args:
+        disabilities: List of Disability records (percentages 0..100).
+
+    Returns:
+        RatingResult with exact combined percentage, bilateral explanation, TDIU, and warnings.
+    """
+    # Validate inputs so invalid negative or >100 ratings never silently corrupt math.
+    for item in disabilities:
+        if item.percent < 0 or item.percent > 100:
+            raise ValueError(f"Disability percent must be 0..100; got {item.percent}")
+
+    zero_pct_count = sum(1 for d in disabilities if d.percent == 0)
+    compensable = [d for d in disabilities if d.percent > 0]
+
+    # Step 1: Baseline combination without bilateral factor.
+    raw_no_bf = combine_descending([Decimal(d.percent) for d in compensable])
+    best_rounded = round_to_nearest_10(raw_no_bf)
+    best_raw = raw_no_bf
+    best_note = "Standard 38 CFR § 4.25 combination"
+
+    # Step 2: Evaluate valid bilateral subsets per April 2023 38 CFR § 4.26(d) rule.
+    bilateral_pool = [d for d in compensable if d.limb != "none"]
+    for subset in _valid_paired_subsets(bilateral_pool):
+        subset_ids = {id(d) for d in subset}
+        pair_raw = combine_descending([Decimal(d.percent) for d in subset])
+        bf_bonus = (pair_raw * Decimal("0.10")).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+        bf_total = round_half_up_int(pair_raw + bf_bonus)
+
+        remaining = [Decimal(d.percent) for d in compensable if id(d) not in subset_ids]
+        candidate_raw = combine_descending([Decimal(bf_total)] + remaining)
+        candidate_rounded = round_to_nearest_10(candidate_raw)
+
+        # Keep the highest legal rounded rating (tie-breaking on higher raw value).
+        if candidate_rounded > best_rounded or (
+            candidate_rounded == best_rounded and candidate_raw > best_raw
+        ):
+            best_rounded = candidate_rounded
+            best_raw = candidate_raw
+            excluded_n = len(bilateral_pool) - len(subset)
+            best_note = (
+                "Bilateral Factor (+10%) applied per 38 CFR § 4.26"
+                + (f" with § 4.26(d) exclusion of {excluded_n} rating(s)" if excluded_n else "")
+            )
+
+    tdiu = evaluate_tdiu(compensable, best_rounded)
+    warnings = _check_pyramiding(compensable)
+    return RatingResult(
+        combined_percent=best_rounded,
+        raw_percent=float(best_raw),
+        bilateral_note=best_note,
+        tdiu=tdiu,
+        zero_pct_3_324_note=(zero_pct_count >= 2 and best_rounded == 0),
+        pyramiding_warnings=warnings,
+    )
+
+
+def screen_smc_and_itf(
+    disabilities: List[Disability],
+    flags: Optional[Dict[str, Any]] = None,
+) -> List[BenefitAlert]:
+    """Screen for Special Monthly Compensation (SMC-K/S/L) and Intent to File (§ 3.155).
+
+    Args:
+        disabilities: List of Disability records.
+        flags: Optional dictionary of veteran context flags (has_active_itf,
+            smc_k_qualifying, tdiu_single_driver_id, housebound_in_fact,
+            needs_adl_help_or_bedridden, bilateral_blind_or_both_feet).
+
+    Returns:
+        List of BenefitAlert objects with CFR citations and plain-English guidance.
+    """
+    ctx = flags or {}
+    alerts: List[BenefitAlert] = []
+
+    # Remind about Intent to File (VA Form 21-0966) unless one is already active.
+    if not ctx.get("has_active_itf"):
+        alerts.append(
+            BenefitAlert(
+                title="Intent to File (VA Form 21-0966)",
+                citation="38 CFR § 3.155",
+                plain_explanation="Locks in your start date for up to 1 year while you gather medical records.",
+            )
+        )
+
+    # SMC-K (38 CFR § 3.350(a)): additive monthly award even at 0% for ED (DC 7522) or loss of use.
+    if any(d.dc_code == "7522" for d in disabilities) or ctx.get("smc_k_qualifying"):
+        alerts.append(
+            BenefitAlert(
+                title="SMC-K (Loss of Use / Creative Organ)",
+                citation="38 CFR § 3.350(a)",
+                plain_explanation="Adds extra monthly compensation above your base rating (up to 3 stackable awards).",
+            )
+        )
+
+    # SMC-S (38 CFR § 3.350(i)): 100% single disability (or single-driver TDIU) + separate >=60%.
+    driver_id = ctx.get("tdiu_single_driver_id") or next(
+        (d.id for d in disabilities if d.percent == 100), None
+    )
+    if driver_id:
+        rem = combine_descending([Decimal(d.percent) for d in disabilities if d.id != driver_id])
+        if rem >= 60 or ctx.get("housebound_in_fact"):
+            alerts.append(
+                BenefitAlert(
+                    title="SMC-S (Statutory Housebound)",
+                    citation="38 CFR § 3.350(i)",
+                    plain_explanation=(
+                        "Qualifies when you have one 100% condition (or single-condition TDIU) "
+                        "plus separate conditions combining to 60% or more."
+                    ),
+                )
+            )
+
+    # SMC-L (38 CFR §§ 3.350(b), 3.352(a)): Aid and Attendance.
+    if ctx.get("needs_adl_help_or_bedridden") or ctx.get("bilateral_blind_or_both_feet"):
+        alerts.append(
+            BenefitAlert(
+                title="SMC-L (Aid & Attendance)",
+                citation="38 CFR §§ 3.350(b), 3.352(a)",
+                plain_explanation="Ask an accredited VSO about VA Form 21-2680 if you need daily help at home.",
+            )
+        )
+
+    return alerts
+
+
+def screen_presumptives(
+    location: str,
+    start_date: date,
+    end_date: date,
+) -> Optional[PresumptiveMatch]:
+    """Check if service location and dates qualify for Agent Orange / PACT Act presumptives.
+
+    Args:
+        location: Normalized location key (e.g. "vietnam", "thailand", "korean_dmz").
+        start_date: Veteran's arrival/start date at that location.
+        end_date: Veteran's departure/end date at that location.
+
+    Returns:
+        PresumptiveMatch if the date range overlaps the qualifying window, else None.
+    """
+    if start_date > end_date:
+        raise ValueError("start_date must not be after end_date")
+
+    key = location.strip().lower().replace(" ", "_")
+    entry = AGENT_ORANGE_LOCATIONS.get(key)
+    if entry is None:
+        return None
+
+    win_start, win_end, citation = entry
+    # Overlap check: veteran served at least 1 day inside the statutory window.
+    if end_date < win_start or start_date > win_end:
+        return None
+
+    return PresumptiveMatch(
+        location=key,
+        citation=citation,
+        conditions=list(HERBICIDE_CONDITIONS),
+        one_year_manifestation_conditions=list(ONE_YEAR_HERBICIDE_CONDITIONS),
+    )
