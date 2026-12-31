@@ -1,62 +1,23 @@
-# Keep it simple
+# A simple first version for review
 
-You asked for the smallest tool that a Vietnam veteran can use alone, with the Gemini API for the hard questions, and no trained adapter. This page is the decision. The other engineering notes are the backup plan if this simple path fails a test.
+The first screen offers **Prepare for my appointment**, **Use a paper worksheet** and **Get help**. A veteran can choose larger text and work through one question at a time without an account or a chatbot.
 
-## What he sees
+1. Check what the visit is for. If unsure, use the letter or ask the scheduling office.
+2. Choose a topic in your own words. Skip any question.
+3. Describe an ordinary day, any variation, a concrete example and what helps. Keep estimates and uncertainty visible.
+4. Read back the notes, correct anything that sounds wrong and select what to print.
+5. Print only if you choose. Clear the screen when finished. Nothing goes to VA.
 
-One icon, or one bookmark, opens a page with large type and one question on the screen.
+## Why start here?
 
-He can:
+The most important questions can be written and reviewed in advance. A short local index can connect common phrases such as “exam letter” and “C&P” with the same reviewed guidance. A model has no role in deciding which symptoms a person should report.
 
-- pick the condition in plain words
-- answer short questions about his real bad days
-- see the public rating brackets for that condition, with a link
-- add the percents he already has and see the combined rating
-- print one large page to take to the exam
-- ask one question in his own words
+The first release would keep notes only in the active session. Closing it can lose work. The software cannot guarantee that shared devices, printers or saved copies leave no traces. Offer the paper option before asking for personal details.
 
-He never sees the words "RAG", "vector", "embedding", or "API".
+## What waits
 
-A spouse can sit beside him. A Read Aloud button speaks the question. He can also go through the whole walkthrough with the internet off.
+Saved medical history, rating calculations, payment estimates, voice capture, document uploads and automated claims are outside this first proposal. Use [VA’s published explanation and calculator](https://www.va.gov/disability/about-disability-ratings/) for rating education.
 
-## What the computer does
+Gemini and other services are potential research options for reviewing public literature. Removing names does not make a health narrative safe to send. No veteran note, query or uploaded record goes to a cloud model in this design. There is no requirement for model training or a local GPU. Read the [provider comparison](architecture/DECISION.md) before considering a change.
 
-Three pieces.
-
-1. **Written walkthrough.** The questions are stored ahead of time from public VA questionnaires and the rating schedule. No model is required.
-2. **Rating math.** Ordinary code uses 38 CFR 4.25 and 4.26. No model is allowed to do this arithmetic.
-3. **Ask a question.** Only this box calls Gemini. The public rule text sits in a Gemini File Search store. File storage and the search itself are priced as Google documents: storage is free, query-time embeddings are free, and the retrieved text is billed as normal context. Free-tier stores are capped at 1 GB, which is enough for Part 4 plus the short VA pages we need. Source: [https://ai.google.dev/gemini-api/docs/generate-content/file-search](https://ai.google.dev/gemini-api/docs/generate-content/file-search).
-
-The answer must quote the chunk it used and show the link. If the quote is not in the chunk, the app throws the answer away and shows the rule text instead.
-
-His name, Social Security number, date of birth, address, phone, email, and VA file number are stripped before anything is sent. The screen says, in one sentence, that the question goes to Google.
-
-## What we will not build first
-
-These showed up in the other notes. They wait until the simple path fails.
-
-- A local vector database (`sqlite-vec`, embeddings, a second search engine)
-- A second model running on this Mac through Ollama
-- Voice typing
-- A packaged installer
-- Signing into VA
-- Filling in appeal forms
-- Copying the VAULT project. Its own pages say the license is not a normal open-source grant.
-
-Open pieces we can use without rebuilding them:
-
-- The eCFR API, for the rating schedule. No key.
-- Gemini File Search, for questions.
-- A small local page. The browser he already has is the screen.
-
-MIT calculators on GitHub can be read as a check against our math. They are not the product. Our tests must match 38 CFR Table I, including 60 combined with 30 equals 72, which rounds to 70.
-
-## How we know the simple path is enough
-
-Before any of the heavier pieces are added, these have to fail first:
-
-- The printed walkthrough is confusing in a real read-through with you.
-- Gemini File Search cannot return the right Diagnostic Code for a plain question.
-- The 1 GB store cannot hold Part 4.
-
-Until one of those happens, we do not add a second database or a local model.
+Next, [review the full design](../REVIEW.md). This proposal is awaiting a decision.

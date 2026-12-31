@@ -1,29 +1,29 @@
-# VA_Rating_Tool (`VRT`) — Master Documentation & Pseudocode Workspace
+# VA Rating Tool · VRT
 
-**Target GitHub Repo:** `github.com/Ethan-da-Tech-Wizard/VA_Rating_Tool`  
-**Phase:** Documentation & Start-to-Finish Pseudocode (Pre-Implementation)  
-**License:** GPL-3.0-or-later  
+**Planning and review only.** VRT is an independent proposal for helping veterans prepare for an appointment, explain what they actually experience and find reliable help. There is no application to install. Nothing here contacts VA, files a claim or determines a disability rating.
 
-Read [docs/00_START_HERE.md](docs/00_START_HERE.md) first. Then the plain-language facts, the simple-path decision, and the plain pseudocode. The notes below are the engineering draft. There is no app yet.
+## If your appointment is coming up
 
----
+[Start with the veteran guide](docs/guide/README.md) or [open the large-print paper worksheet](review/Appointment-worksheet.rtf). Read the instructions in your appointment notice. The worksheet is optional. Keep completed copies private and out of GitHub issues, comments and pull requests.
 
-## Folder Structure
+## If you are reviewing the design
 
-- [`docs/`](docs/) — Complete Engineering, Regulatory, UX, and Risk Documentation:
-  1. [01_PRD_Product_Requirements.md](docs/01_PRD_Product_Requirements.md) — Problem, personas (non-tech-savvy Vietnam vet), value props, metrics
-  2. [02_FRD_Functional_Requirements.md](docs/02_FRD_Functional_Requirements.md) — Walkthroughs, VA math, hybrid RAG, Gemini/Ollama, privacy vault
-  3. [03_SRD_System_Requirements_and_Architecture.md](docs/03_SRD_System_Requirements_and_Architecture.md) — System architecture, `sqlite-vec` + FTS5 RAG, Gemini/Ollama orchestrator
-  4. [04_SCOPELOCK_AND_MILESTONES.md](docs/04_SCOPELOCK_AND_MILESTONES.md) — Strict in-scope/out-of-scope boundaries and M0–M5 gates
-  5. [05_RISK_REGISTER.md](docs/05_RISK_REGISTER.md) — Legal/UPL, privacy, hallucination, rate-limit, and accessibility risks
-  6. [06_VA_REGULATORY_AND_LITERATURE_CORPUS.md](docs/06_VA_REGULATORY_AND_LITERATURE_CORPUS.md) — eCFR, M21-1, DBQs, PACT Act, BVA/CAVC, § 4.25 & § 4.26(d) math
-  7. [07_OPEN_SOURCE_STACK_AND_TOOLS.md](docs/07_OPEN_SOURCE_STACK_AND_TOOLS.md) — Reusable open-source libraries & licenses
-  8. [08_UX_ACCESSIBILITY_SPEC.md](docs/08_UX_ACCESSIBILITY_SPEC.md) — WCAG 2.2 AAA, 18px+ text, 6th-grade English, printable C&P packet
-  9. [09_SECURITY_PRIVACY_AND_COMPLIANCE.md](docs/09_SECURITY_PRIVACY_AND_COMPLIANCE.md) — 38 CFR § 14.629 UPL guardrails & 18-ID HIPAA PII redaction
-- [`pseudocode/`](pseudocode/) — Start-to-Finish Pseudocode Blueprint (Rule 25):
-  1. [01_app_and_gui_lifecycle.pseudo.md](pseudocode/01_app_and_gui_lifecycle.pseudo.md)
-  2. [02_va_corpus_ingestion_and_rag.pseudo.md](pseudocode/02_va_corpus_ingestion_and_rag.pseudo.md)
-  3. [03_deterministic_38cfr_rating_engine.pseudo.md](pseudocode/03_deterministic_38cfr_rating_engine.pseudo.md)
-  4. [04_cp_exam_walkthrough_and_llm_agent.pseudo.md](pseudocode/04_cp_exam_walkthrough_and_llm_agent.pseudo.md)
-  5. [05_privacy_redaction_and_local_store.pseudo.md](pseudocode/05_privacy_redaction_and_local_store.pseudo.md)
-- [`research/`](research/) — Verified primary sources, URLs, and stack comparisons.
+1. [Read the short overview](docs/00_START_HERE.md) and [decide what belongs in the first version](docs/11_KEEP_IT_SIMPLE.md).
+2. [Review the requirements, research and risks](REVIEW.md). This index identifies the proposed baseline where earlier documents disagree.
+3. [Walk through the pseudocode](pseudocode/review/01-session.md) after reviewing the written requirements. No implementation is authorized by these files.
+
+## Where to look
+
+| Folder | Purpose |
+|---|---|
+| [docs/guide](docs/guide/) | Appointment preparation, evidence, review options, official forms and accredited help |
+| [docs/review](docs/review/) | Proposed product, functional and system requirements, risk register, milestones and acceptance matrix |
+| [docs/regulatory](docs/regulatory/) | Rating schedule, boundaries and source governance |
+| [docs/architecture](docs/architecture/) | Public-source retrieval, privacy, Gemini assessment, costs and open-source choices |
+| [pseudocode/review](pseudocode/review/) | Proposed end-to-end flows and failure handling |
+| [review](review/) | Paper materials for a design walkthrough |
+| [research](research/) and [resources](resources/) | Earlier research leads and sample source inventory. Recheck before use |
+
+Earlier numbered engineering studies in the roots of docs and pseudocode explore a larger product. Their claims of compliance, pricing, eligibility logic and readiness are unapproved. The review index takes precedence for this proposal.
+
+The repository includes a [GPL license file](LICENSE). Confirm project licensing and third-party rights before distributing software or reusing external material. No endorsement by VA is implied.
