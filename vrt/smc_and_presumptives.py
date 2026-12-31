@@ -222,7 +222,132 @@ def screen_presumptives(era_or_location: str) -> List[PresumptiveMatch]:
             )
         )
 
+    # Gulf War Undiagnosed Illness & MUCMI (38 CFR § 3.317 / 38 U.S.C. § 1117)
+    if any(k in key for k in ("gulf", "sw_asia", "iraq", "afghanistan", "kuwait", "mucmi", "undiagnosed")):
+        matches.append(
+            PresumptiveMatch(
+                program="Gulf War Undiagnosed Illness & MUCMI (PACT Act Extended)",
+                citation="38 CFR § 3.317; 38 U.S.C. § 1117",
+                conditions=[
+                    "Chronic Fatigue Syndrome (CFS)",
+                    "Fibromyalgia",
+                    "Irritable Bowel Syndrome (IBS) & Functional GI Disorders",
+                    "Undiagnosed Chronic Joint/Muscle Pain, Fatigue, Headaches, or Sleep Issues (6+ months)",
+                ],
+                plain_english_note=(
+                    "PACT Act removed the sunset date and 10% floor—conditions persisting 6+ months "
+                    "qualify at any degree without a nexus letter."
+                ),
+            )
+        )
+
+    # Ionizing Radiation / Atomic Veterans (38 CFR § 3.309(d) & § 3.311)
+    if any(k in key for k in ("radiation", "atomic", "nuclear", "hiroshima", "nagasaki", "enewetak", "thule")):
+        matches.append(
+            PresumptiveMatch(
+                program="Ionizing Radiation / Atomic Veterans Presumptives",
+                citation="38 CFR § 3.309(d) & § 3.311",
+                conditions=[
+                    "Leukemia (except CLL)", "Thyroid, Breast, Pharynx, Esophagus, Stomach, Small Intestine, Pancreas Cancers",
+                    "Multiple Myeloma & Lymphomas (except Hodgkin's)",
+                    "Lung, Bone, Brain, Colon, Ovary, Urinary Tract, Bile Duct, Gallbladder, Liver, Salivary Gland Cancers",
+                ],
+                plain_english_note=(
+                    "Covers atmospheric nuclear tests, Hiroshima/Nagasaki occupation, and cleanup missions. "
+                    "Non-presumptive cancers use DTRA dose reconstruction (highest-level range rule, § 3.311)."
+                ),
+            )
+        )
+
+    # Former Prisoners of War (38 CFR § 3.309(c))
+    if any(k in key for k in ("pow", "prisoner")):
+        matches.append(
+            PresumptiveMatch(
+                program="Former Prisoner of War (POW) Presumptives",
+                citation="38 CFR § 3.309(c)(1)–(2)",
+                conditions=[
+                    "Any length: Psychosis, Anxiety States, Depression, Frostbite Residuals, Post-Traumatic Osteoarthritis, Heart/Hypertensive Disease, Stroke, Osteoporosis (with PTSD)",
+                    "30+ days: IBS, Peptic Ulcer, Peripheral Neuropathy, Cirrhosis, Malnutrition/Beriberi/Pellagra",
+                ],
+                plain_english_note="Applies at 10%+ at any time after release.",
+            )
+        )
+
+    # All-Era 1-Year / 3-Year / 7-Year / Lifetime Chronic Diseases (38 CFR § 3.307(a)(3) & § 3.309(a))
+    if any(k in key for k in ("all", "chronic", "1_year", "discharge", "separation", "active", "bdd", "korea", "cold_war")):
+        matches.append(
+            PresumptiveMatch(
+                program="All-Era Chronic Diseases Within 1 Year of Discharge (90+ Continuous Days)",
+                citation="38 CFR § 3.307(a)(3) & § 3.309(a); § 3.318 (ALS)",
+                conditions=[
+                    "1 Year: Arthritis, Hypertension, Diabetes Mellitus, Peptic Ulcers, Epilepsy, Valvular Heart Disease, Nephritis, Sarcoidosis, Malignant Tumors",
+                    "3 Years: Active Tuberculosis & Hansen's Disease",
+                    "7 Years: Multiple Sclerosis (MS)",
+                    "Lifetime (No Time Limit): Amyotrophic Lateral Sclerosis (ALS, § 3.318)",
+                ],
+                plain_english_note="Applies to veterans of ANY era with 90+ continuous active-duty days.",
+            )
+        )
+
     return matches
+
+
+def screen_service_member_pathway(
+    service_status: str,
+    days_until_separation: int | None = None,
+) -> List[BenefitAlert]:
+    """Guides active-duty, Reserve/Guard, and separated veterans on their filing pathway.
+
+    Args:
+        service_status: "active_duty", "reserve_guard", or "veteran".
+        days_until_separation: Optional days remaining before ETS/retirement (for active duty).
+
+    Returns:
+        List of BenefitAlert objects tailored to the user's military status.
+    """
+    status = service_status.strip().lower()
+    alerts: List[BenefitAlert] = []
+
+    if status == "active_duty":
+        # Benefits Delivery at Discharge (BDD): 180 to 90 days before separation
+        if days_until_separation is not None and 90 <= days_until_separation <= 180:
+            alerts.append(
+                BenefitAlert(
+                    title="BDD Window Open (180–90 Days Before Separation)",
+                    citation="VA Pre-Discharge BDD Program; 38 CFR § 3.303",
+                    form="BDD Claim + Separation Health Assessment (SHA Part A)",
+                    plain_english_summary=(
+                        "You are in the Benefits Delivery at Discharge (BDD) window! Submit your "
+                        "Service Treatment Records and SHA Part A now to aim for a rating right at separation."
+                    ),
+                )
+            )
+        else:
+            alerts.append(
+                BenefitAlert(
+                    title="Active-Duty Direct Service Connection & Presumption of Soundness",
+                    citation="38 U.S.C. § 1111; 38 CFR § 3.303 & § 3.304(b)",
+                    form="VA Form 21-526EZ (or BDD at 180–90 days out)",
+                    plain_english_summary=(
+                        "Get every symptom documented in your Service Treatment Records before separation. "
+                        "Conditions not noted at entrance are presumed sound unless clearly pre-existing and not aggravated."
+                    ),
+                )
+            )
+    elif status == "reserve_guard":
+        alerts.append(
+            BenefitAlert(
+                title="National Guard & Reserve Line-of-Duty (LOD) Rules",
+                citation="38 U.S.C. § 101(24); 38 CFR § 3.6(c)–(e)",
+                form="Line of Duty (LOD) Determination + DD-214 / Drill Orders",
+                plain_english_summary=(
+                    "Active Duty for Training (ADT) covers diseases and injuries in the line of duty; "
+                    "weekend drills (IDT) cover injuries, heart attacks, and strokes (including direct travel)."
+                ),
+            )
+        )
+
+    return alerts
 
 
 def suggest_secondaries(primary_condition_keyword: str) -> List[str]:
