@@ -1,0 +1,11 @@
+# Local junk and secrets. This repo is docs and pseudocode only.
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+__pycache__/
+.venv/
+venv/
+node_modules/
+*.log

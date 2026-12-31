@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0.0",
+  "last_verified": "2026-12-31",
+  "sources": [
+    {
+      "id": "ecfr_api_titles",
+      "name": "eCFR Versioner API - Titles Metadata",
+      "url": "https://www.ecfr.gov/api/versioner/v1/titles.json",
+      "auth": "none",
+      "format": "json",
+      "purpose": "Discover latest valid amendment date for Title 38"
+    },
+    {
+      "id": "ecfr_title38_structure",
+      "name": "eCFR Title 38 Structure JSON",
+      "url": "https://www.ecfr.gov/api/versioner/v1/structure/{date}/title-38.json",
+      "auth": "none",
+      "format": "json",
+      "purpose": "Table of contents down to Part 4 subparts, sections, and appendices"
+    },
+    {
+      "id": "ecfr_title38_full_xml",
+      "name": "eCFR Title 38 Full XML",
+      "url": "https://www.ecfr.gov/api/versioner/v1/full/{date}/title-38.xml",
+      "auth": "none",
+      "format": "xml",
+      "purpose": "Authoritative text of 38 CFR Part 3 (Adjudication) and Part 4 (VASRD Diagnostic Codes)"
+    },
+    {
+      "id": "va_public_dbqs",
+      "name": "VA Compensation Public DBQs Repository",
+      "url": "https://www.benefits.va.gov/compensation/dbq_publicdbqs.asp",
+      "auth": "none",
+      "format": "html_pdf_index",
+      "purpose": "Official downloadable Disability Benefits Questionnaires mapped to VASRD criteria"
+    },
+    {
+      "id": "va_m21_1_knowva",
+      "name": "VA M21-1 Adjudication Procedures Manual (KnowVA)",
+      "url": "https://www.knowva.ebenefits.va.gov/",
+      "auth": "none",
+      "format": "html",
+      "purpose": "Official VA internal manual on exam sufficiency, private DBQs, and rating procedures"
+    },
+    {
+      "id": "va_agent_orange",
+      "name": "VA Agent Orange Eligibility & Presumptives",
+      "url": "https://www.va.gov/disability/eligibility/hazardous-materials-exposure/agent-orange",
+      "auth": "none",
+      "format": "html",
+      "purpose": "Official Vietnam-era herbicide exposure locations, dates, and presumptive conditions"
+    },
+    {
+      "id": "va_pact_act",
+      "name": "VA PACT Act Hub",
+      "url": "https://www.va.gov/resources/the-pact-act-and-your-va-benefits",
+      "auth": "none",
+      "format": "html",
+      "purpose": "PACT Act presumptive expansions (including Hypertension & MGUS for Vietnam veterans)"
+    },
+    {
+      "id": "bva_decisions_search",
+      "name": "Board of Veterans' Appeals (BVA) Decisions Search",
+      "url": "https://search.usa.gov/search?affiliate=bvadecisions",
+      "auth": "none",
+      "format": "html",
+      "purpose": "Public PII-redacted BVA decisions showing how rating criteria and DeLuca factors are applied"
+    },
+    {
+      "id": "va_developer_portal",
+      "name": "VA Developer (Lighthouse) Portal",
+      "url": "https://developer.va.gov/explore",
+      "auth": "api_key_or_oauth2",
+      "format": "rest_json",
+      "purpose": "Public Forms API and OAuth2-consented Veteran Service History / Benefits Claims APIs (v2.0 optional)"
+    }
+  ]
+}
