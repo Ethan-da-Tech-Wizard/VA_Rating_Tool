@@ -51,20 +51,37 @@ VRT uses a **Local-First Hybrid Architecture**: deterministic VA math, regulator
 | **Web Server** | `FastAPI` + `Uvicorn` + `Pydantic` | MIT / BSD-3 | Binds `127.0.0.1` only; auto-opens default browser (zero Electron/Node bloat). |
 | **Local RAG DB** | `sqlite3` (FTS5) + `sqlite-vec` (0.1.x) | Public Domain / MIT+Apache-2.0 | Single-file portable `vrt_knowledge.db`; hybrid BM25 + vector KNN + RRF. |
 | **Embeddings** | `fastembed` + `onnxruntime` (`BAAI/bge-small-en-v1.5`) | Apache-2.0 / MIT | Runs on CPU without PyTorch (~1–2 GB saved); 100% offline capable. |
-| **PDF Parsing** | `pypdfium2` + `pdfplumber` | BSD-3 / Apache-2.0 / MIT | Extracts VA DBQ PDFs & tables without AGPL-3.0 (`PyMuPDF` excluded). |
+| **PDF Parsing & Doc Viewer** | `pypdfium2` + `pdfplumber` | BSD-3 / Apache-2.0 / MIT | Extracts VA DBQ PDFs & renders cited pages to PNG with yellow highlight boxes. |
 | **LLM SDK** | `google-genai` (official SDK) | Apache-2.0 | Supports Structured Outputs (`responseSchema`) & Paid-tier Context Caching. |
-| **Voice Input** | `pywhispercpp` (or `faster-whisper`) | MIT | 100% offline CPU speech-to-text; no audio streamed to cloud servers. |
-| **TTS (Read-Aloud)** | OS-native TTS (`speechSynthesis` local / `say` / `espeak-ng`) | OS / GPL-3.0 | Zero cloud audio transmission; helps low-vision veterans. |
+| **Voice Input (STT)** | `pywhispercpp` (or `faster-whisper`) | MIT | 100% offline CPU speech-to-text; no audio streamed to cloud servers. |
+| **Voice Output (TTS)** | `piper-tts` (`OHF-Voice/piper1-gpl`) | GPL-3.0-or-later | 100% offline neural WAV synthesis (~63 MB `medium` voice) + local `SpeechSynthesis` fallback. |
 
 ---
 
-## 3. Hardware & OS Targets
+## 3. Storage Footprint & Computer Requirements (Canonical FastAPI + FTS5 + `pywhispercpp` Stack)
 
-- **Operating Systems:** Windows 10/11 (x64), macOS 12+ (Apple Silicon & Intel), Linux (Ubuntu/Fedora/Arch).
-- **Minimum Hardware:** 4 GB RAM (8 GB recommended if local Whisper STT is enabled), 2-core CPU, 1.5 GB free disk space (for Python runtime + `vrt_knowledge.db` + optional `bge-small-en-v1.5` ONNX + optional `whisper-tiny`/`base` model).
-- **Network:**
-  - **Offline Mode:** 100% functional for VA Math, Presumptive Screener, 38 CFR Part 4 & DBQ lookup, Guided Walkthrough, Symptom Log, and PDF/HTML Cheat Sheet export.
-  - **Online Mode:** Required only for live eCFR corpus updates (`ecfr.gov`) and optional Gemini API coaching.
+### 3.1 App Bundle Disk Footprint (`PyInstaller --onedir`)
+- **Minimal Core (Reading, Typing, OS Voice, VA Math, Local FTS5 Search):** **~120 – 180 MB** (Python + FastAPI + Uvicorn + `pypdfium2` + `vrt_knowledge.db` FTS5). Exact final bundle size is measured at M5 build time (`docs/16_INTERNET_STORAGE_AND_MINIMUMS.md`).
+- **With Offline "Tap to Speak" (`pywhispercpp` + `ggml-tiny.en.bin`):** Adds **77.7 MB** for `ggml-tiny.en.bin` + C++ runtime.
+- **With Optional Local Neural TTS (`piper-tts` + `en_US-ljspeech-medium` or `en_US-joe-medium`):** Adds **~63 MB** for the public-domain/CC0 voice model (default uses OS built-in voice at `0 MB`).
+
+### 3.2 Minimum vs. Recommended Computer Specifications
+| Resource | Minimum | Recommended |
+|---|---|---|
+| **RAM** | **4 GB** *(Reading, typing, OS voice, VA math, FTS5 search, `pypdfium2`)* | **8 GB+** *(Required planning floor when offline `pywhispercpp` Tap-to-Speak is enabled)* |
+| **CPU** | Dual-core x86_64 with **AVX2** (2013+) or **Apple Silicon (M1+)** | Quad-core+ x86_64 (2020+) or **Apple Silicon (M1–M4)** |
+| **OS** | **Windows 10 (1809+) 64-bit**, **macOS 12+**, or **Linux 64-bit** (Ubuntu 22.04+ / Fedora 38+) | **Windows 11 64-bit**, **macOS 13+ (Apple Silicon)**, **Ubuntu 24.04 LTS** |
+| **Free Disk Space** | **2.0 GB free** *(headroom for bundle + SQLite WAL + printed exports)* | **3 – 5 GB free** *(for updates + saved PDFs/case files)* |
+| **Audio (Optional)** | Working microphone + speakers/headphones for Voice STT/TTS | Same |
+
+### 3.3 Honest Internet vs. Offline Capability Split
+- **REQUIRES INTERNET (Cannot run offline):**
+  - **Conversational Gemini AI Coach (`google-genai`, e.g., `gemini-3.8-flash` / `gemini-3.5-flash-lite`):** `google-genai` is strictly a cloud API client; it **always** requires an active internet connection and a valid API key. (Note: `gemini-2.5-flash` and `gemini-2.5-pro` were deprecated Dec 1, 2026.)
+  - **Live `ecfr.gov` Rule Updates:** Checking for new 38 CFR updates requires internet.
+- **WORKS 100% WITHOUT INTERNET:**
+  - **Deterministic VA Engine:** Combined rating math (`§ 4.25`), bilateral factor (`§ 4.26(d)`), TDIU (`§ 4.16(a)/(b)`), SMC-K/S/L (`§ 3.350`), Intent to File (`§ 3.155`), and Agent Orange / PACT Act presumptives (`§ 3.309`).
+  - **Local FTS5 Corpus Search & Document Viewer:** Searching `vrt_knowledge.db` (external-content FTS5 + `chunk_dcs`) and viewing/highlighting DBQs & 38 CFR text via `pypdfium2` PNG + CSS highlights.
+  - **Offline Voice & Printing:** `pywhispercpp` Speech-to-Text, OS Voice / `piper-tts` Read-Aloud, Guided Walkthroughs, Lay Statement drafts, and Printable Cheat Sheets.
 
 ---
 

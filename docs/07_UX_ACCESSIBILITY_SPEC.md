@@ -18,8 +18,10 @@
 4. **Plain-English / Zero-Jargon Mode:**
    - Never show `VASRD`, `DBQ`, `C&P`, or `TDIU` without an inline plain-English label (e.g., *"Your VA Exam (called a C&P Exam)"*, *"Doctor's Checklist (DBQ)"*).
    - Plain-language symptom search: typing `"ringing in my ears"` or `"bad knees"` finds `DC 6260 (Tinnitus)` and `DC 5260 (Knee)` automatically.
-5. **Voice Support (Optional, Offline):**
-   - **"Read Aloud"** button on every walkthrough card (local OS TTS).
-   - **"Speak Your Answer"** microphone button (`pywhispercpp` offline) so veterans with arthritis or typing difficulty can dictate symptom descriptions privately.
-6. **Print-First Output:**
+5. **Voice Support (Zero-Typing Full Loop, 100% Offline):**
+   - **"Read Aloud" & Auto-Speak (TTS):** Every AI response and walkthrough card has a large **"Hear This Aloud"** button (plus an **"Auto-Read Answers"** toggle) powered by offline **`piper-tts`** (`GPL-3.0-or-later`, ~63 MB `medium` English voice) served as WAV to `<audio>`, with `localService === true` Web `SpeechSynthesis` fallback.
+   - **"Tap to Speak" (STT):** Large **"Speak Your Question or Answer"** microphone button powered by local offline **`pywhispercpp`** (`MIT`)—never streaming microphone audio to cloud servers.
+6. **Side-by-Side "Show Me the Document" Panel:**
+   - When the veteran asks the AI a question, the screen shows the plain-English answer on the left and the **actual official document** on the right (highlighted DBQ PDF page rendered via `pypdfium2`, or highlighted 38 CFR / M21-1 text) with **"Print This Page"** and **"Read Highlighted Rule Aloud"**.
+7. **Print-First Output:**
    - Every walkthrough ends with a big green **"Print My Appointment Sheet"** button producing a clean, large-print **1-Page C&P Cheat Sheet** with checkboxes.

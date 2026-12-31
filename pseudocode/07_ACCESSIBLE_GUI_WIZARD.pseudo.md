@@ -8,11 +8,23 @@ PURPOSE: Provide a zero-jargon, 1-button-per-step web UI on 127.0.0.1
 UI STATE MACHINE:
     SCREEN_0_WELCOME:
         - Huge title: "VA Exam Prep Helper (VRT)"
-        - 3 big cards:
+        - Upfront Intent to File (VA Form 21-0966, 38 CFR § 3.155) reminder banner
+        - 4 big cards:
             [1] "Prepare For My Upcoming VA Exam"
-            [2] "Check Vietnam / Agent Orange & PACT Act Rules"
-            [3] "Calculate My Combined VA Rating (VA Math)"
-        - Top bar: [A- Text] [A+ Text] [High Contrast] [Settings / API Key]
+            [2] "Talk To The Helper & See Official Documents"
+            [3] "Check Vietnam / Agent Orange & PACT Act Rules"
+            [4] "Calculate My Combined VA Rating, TDIU & SMC"
+        - Top bar: [A- Text] [A+ Text] [High Contrast] [Auto-Read: ON/OFF] [Settings / API Key]
+
+    SCREEN_AI_DOC_CHAT ("Talk To Helper & See Documents"):
+        - Left Pane (Plain-English AI Coach):
+            * Big [Tap To Speak] mic button (pywhispercpp offline STT) + large text box
+            * AI Answer in 18pt+ text + [Hear This Aloud] button (piper-tts WAV)
+            * Automatic citation pills: [See 38 CFR § 4.59] [See Knee DBQ Page 3]
+        - Right Pane (Official Document Viewer):
+            * Displays the exact cited DBQ PDF page (pypdfium2 PNG + yellow highlight boxes)
+              OR large-print 38 CFR / M21-1 HTML with <mark> highlight
+            * [Prev Page] [Next Page] [Read Highlighted Rule Aloud] [Print This Page]
 
     SCREEN_1_PICK_CONDITION:
         - Plain-English search box: "Type what hurts or bothers you (example: knees, ringing in ears, PTSD, blood pressure)"

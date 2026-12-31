@@ -14,11 +14,21 @@ jobs:
         run: |
           test -f README.md
           test -f LICENSE
-          test -f docs/00_START_HERE.md
           test -f docs/01_PRD_Product_Requirements.md
           test -f docs/02_FRD_Functional_Requirements.md
+          test -f docs/03_SRD_System_Requirements.md
           test -f docs/04_SCOPELOCK_AND_MILESTONES.md
           test -f docs/05_RISK_REGISTER.md
-          test -f docs/10_PLAIN_LANGUAGE_FACTS.md
-          test -f docs/11_KEEP_IT_SIMPLE.md
-          test -f pseudocode/00_PLAIN_LANGUAGE_FLOW.md
+          test -f docs/06_DATA_AND_RAG_ARCHITECTURE.md
+          test -f docs/07_UX_ACCESSIBILITY_SPEC.md
+          test -f docs/08_VA_DOMAIN_LITERATURE_AND_RESOURCES.md
+          test -f docs/09_OSS_TOOLING_AND_LICENSE_AUDIT.md
+          test -f docs/10_PLAIN_ANSWERS_AND_SPOKEN_GUIDES.md
+          test -f docs/16_INTERNET_STORAGE_AND_MINIMUMS.md
+          test -f pseudocode/00_SYSTEM_ARCHITECTURE_FLOW.pseudo.md
+          test -f pseudocode/01_CORPUS_INGESTION_AND_RAG.pseudo.md
+          test -f pseudocode/02_VA_MATH_AND_COMBINED_RATING.pseudo.md
+          test -f pseudocode/03_DETERMINISTIC_GEMINI_COACH.pseudo.md
+          test -f pseudocode/08_VOICE_STT_TTS_AND_DOC_VIEWER.pseudo.md
+          test -f pseudocode/10_SPOKEN_GUIDES_AND_FREEZE.pseudo.md
+          test -f pseudocode/11_HTTP_API_CONTRACTS.pseudo.md

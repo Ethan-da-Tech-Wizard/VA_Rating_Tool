@@ -1,25 +1,55 @@
-# Pseudocode 06: Encrypted Local Veteran Vault & Privacy Gate
+# Pseudocode 06 — Encrypted Local Veteran Vault & Secure Exports
 
 ```text
-PROGRAM: VRT_Local_Vault
-PURPOSE: Store veteran symptom logs, service history, and walkthrough answers
-         strictly locally with owner-only permissions and zero telemetry.
+MODULE vrt.privacy.vault
 
-FUNCTION init_vault(vault_path: Path, passphrase: Optional[str] = None):
-    1. Ensure parent directory has mode 0700 (owner read/write/execute only).
-    2. Open SQLite connection with WAL mode and `PRAGMA secure_delete = ON`.
-    3. Create tables:
-       - `profiles` (id, era_flags_json, created_at)
-       - `symptom_logs` (id, condition_tag, log_date, pain_score, flare_up_bool, notes_enc)
-       - `walkthrough_sessions` (id, dc_code, answers_json_enc, updated_at)
-    4. IF passphrase provided:
-       - Derive 32-byte key using PBKDF2-HMAC-SHA256 (600,000 iterations) + random salt.
-       - Encrypt `notes_enc` and `answers_json_enc` using AES-256-GCM before SQLite write.
-    5. Never log veteran notes to stdout, crash logs, or temp files.
-END FUNCTION
+// ============================================================================
+// ENCRYPTED LOCAL VAULT (ALL PHI ENCRYPTED WITH AES-256-GCM; ZERO PLAINTEXT PHI)
+// ============================================================================
+SQL_VAULT_SCHEMA:
+    CREATE TABLE vault_meta (
+        key TEXT PRIMARY KEY, value TEXT NOT NULL
+    );  // Stores pbkdf2_salt_b64, key_canary_enc, schema_version
 
-FUNCTION export_encrypted_backup(vault_path: Path, dest_zip: Path):
-    1. Checkpoint SQLite WAL (`PRAGMA wal_checkpoint(TRUNCATE)`).
-    2. Copy encrypted vault DB to user-chosen USB/backup folder with timestamp.
-END FUNCTION
+    CREATE TABLE profiles (
+        id INTEGER PRIMARY KEY,
+        payload_enc BLOB NOT NULL,        // AES-256-GCM(nonce || ciphertext) of name, family, doctors, eras
+        updated_at TEXT NOT NULL
+    );
+    CREATE TABLE symptom_logs (
+        id INTEGER PRIMARY KEY,
+        payload_enc BLOB NOT NULL         // AES-256-GCM of condition_tag, log_date, pain, flare_up, notes
+    );
+    CREATE TABLE walkthrough_sessions (
+        id INTEGER PRIMARY KEY,
+        payload_enc BLOB NOT NULL         // AES-256-GCM of dc_code, answers, updated_at
+    );
+
+CLASS LocalVault:
+    FUNCTION open_or_create(db_path: Path, passphrase: Optional[str] = None) -> LocalVault:
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+        os.chmod(db_path.parent, 0o700)
+        conn = sqlite3.connect(db_path)
+        conn.execute("PRAGMA temp_store = MEMORY")   // Prevent SQLite temp-table disk spills
+        IF db_path.exists():
+            os.chmod(db_path, 0o600)
+        // Key derivation: PBKDF2-HMAC-SHA256 (600,000 iters) from passphrase or random key in OS keyring
+        // Verify passphrase against key_canary_enc; fail closed on mismatch (never write plaintext!)
+        RETURN LocalVault(conn, db_path, derived_key)
+
+    FUNCTION encrypt_record(table_name: str, record_id: int, plaintext_json: bytes) -> bytes:
+        nonce = os.urandom(12)            // Fresh 96-bit nonce per write
+        aad = f"{table_name}:{record_id}".encode("utf-8")
+        ct = AESGCM(self.key).encrypt(nonce, plaintext_json, aad)
+        RETURN nonce + ct
+
+    FUNCTION export_encrypted_backup(dest_zip: Path):
+        // Flush WAL cleanly, copy DB + salt into 0600 zip; refuse if vault is unencrypted
+        self.conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        write_zip_with_mode_0600(dest_zip, self.db_path)
+
+    FUNCTION cleanup_plain_exports_and_delete_all():
+        // Remove any temporary HTML/PDF printouts in DATA_DIR/exports/ and wipe DB + VACUUM
+        shutil.rmtree(self.db_path.parent / "exports", ignore_errors=True)
+        self.conn.executescript("DELETE FROM profiles; DELETE FROM symptom_logs; DELETE FROM walkthrough_sessions; VACUUM;")
 ```

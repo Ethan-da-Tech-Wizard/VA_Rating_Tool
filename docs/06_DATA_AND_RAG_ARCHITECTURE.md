@@ -9,10 +9,11 @@
 
 | Source | Endpoint / Format | Update Cadence | Chunking Strategy |
 |---|---|---|---|
-| **38 CFR Part 4 (VASRD)** | `https://www.ecfr.gov/api/versioner/v1/full/{date}/title-38.xml` + `structure/{date}/title-38.json` | Bundled snapshot + optional 1-click refresh | 1 chunk per **Diagnostic Code (`DC XXXX`)** + 1 chunk per Subpart A policy section (`§§ 4.1–4.31`). Never split a rating percentage table across chunks. |
-| **38 CFR Part 3 (Presumptives)** | `ecfr.gov` Title 38 XML (`§§ 3.307, 3.309, 3.310`) | Bundled + refreshable | 1 chunk per regulatory paragraph/condition list (e.g., `§ 3.309(e)` herbicide presumptives). |
-| **Public VA DBQs** | `https://www.benefits.va.gov/compensation/dbq_publicdbqs.asp` (PDFs) | Bundled top-25 + expandable | Parsed via `pypdfium2` + `pdfplumber` into **Section-level chunks** (e.g., *Diagnosis*, *Flare-Ups*, *ROM*, *Functional Impact*). |
-| **M21-1 Adjudication Manual** | `https://www.knowva.ebenefits.va.gov/` (curated excerpts) | Curated verified excerpts | 1 chunk per M21-1 topic block (e.g., `V.ii.3.C` *DeLuca* / painful motion, private DBQ sufficiency). |
+| **38 CFR Part 4 (VASRD)** | `https://www.ecfr.gov/api/versioner/v1/full/{date}/title-38.xml?part=4` (requires `Accept-Encoding: gzip` + `certifi` SSL) | Bundled snapshot + optional 1-click refresh | Parse `<DIV8>`/`<TABLE>`/`<TFOOT>`; **attach parent section's General Rating Formula** (e.g., `§ 4.130` Mental Disorders `9201`–`9440`, `§ 4.71a` Spine `5235`–`5243`) and `<TFOOT>` **SMC-K** footnotes (`DC 7522`) to every DC chunk. Exclude `§ 4.25` numeric grid noise. |
+| **38 CFR Part 3 & PACT Act (`38 U.S.C. § 1116`)** | `ecfr.gov` `?part=3` + **curated static `pact_act_presumptives.json`** (from `va.gov` / `38 U.S.C. § 1116`) | Bundled + refreshable | **CRITICAL:** Live `ecfr.gov` `§ 3.309(e)` XML still omits PACT Act Hypertension, MGUS, and Thailand/Laos/Cambodia/Guam/Blue Water expansions. Bundling `pact_act_presumptives.json` ensures accurate presumptive citations. |
+| **§ 4.85 Hearing Tables** | Curated static `section_4_85_hearing_tables.json` | Bundled | Live `ecfr.gov` XML renders `§ 4.85` Tables VI/VIa/VII as blocked `<img src="/graphics/*.gif">` behind reCAPTCHA; static JSON preserves exact text. |
+| **Public VA DBQs** | `https://www.benefits.va.gov/compensation/dbq_publicdbqs.asp` (68 condition PDFs; 3 non-DBQ docs excluded) | Bundled top-25 + expandable | Parsed via `pypdfium2` + `pdfplumber` into **Section-level chunks** storing relative `pdf_path` and `page_index`. *(Note: Tinnitus/Hearing, Initial PTSD, TBI, and Medical Opinion DBQs are VA-internal only and not published publicly.)* |
+| **M21-1 Adjudication Manual** | Curated static `m21_1_excerpts.json` (from `knowva.ebenefits.va.gov`) | Curated verified excerpts | KnowVA is an AngularJS SPA (`ng-view`) behind WAF cookies and cannot be scraped via `urllib`; verified excerpts (`IV.i.3.A/C`, `V.ii.1`) are bundled statically. |
 | **BVA Decisions (Examples)** | `https://search.usa.gov/search?affiliate=bvadecisions` | Optional educational examples | PII-redacted public rulings tagged by `DC` and legal principle (*DeLuca*, *Sharp*, secondary nexus). |
 
 ---
@@ -22,18 +23,21 @@
 Single portable SQLite 3.41+ database containing:
 1. **`chunks` (Relational Metadata Table):**
    - `chunk_id` (TEXT PK, deterministic SHA-256 prefix)
-   - `doc_type` (`vasrd` | `cfr_part3` | `dbq` | `m21_1` | `bva`)
+   - `doc_type` (`vasrd` | `cfr_part3` | `pact_act` | `dbq` | `m21_1` | `bva`)
    - `cfr_ref` (e.g. `38 CFR § 4.71a DC 5260`)
    - `diagnostic_code` (e.g. `5260`, nullable)
    - `body_system` (e.g. `musculoskeletal`, `mental_disorders`)
    - `title` (plain-English + official title)
-   - `plain_alias` (e.g. `"knee pain, arthritis, limited bending"` for non-jargon search!)
-   - `content` (exact authoritative text)
+   - `plain_alias` (mandatory lay-language synonym string, e.g. `"ringing buzzing ears tinnitus"` -> `DC 6260`, `"knees buckle give way"` -> `DC 5257`, `"high blood pressure"` -> `DC 7101`)
+   - `pdf_path` (relative path under `resources/va_pdfs/`, nullable)
+   - `page_index` (0-based integer page number in PDF, nullable)
+   - `content` (exact authoritative text + parent rating table + `<TFOOT>` footnotes)
    - `source_url`, `effective_date`, `sha256`
 2. **`chunks_fts` (SQLite FTS5 Virtual Table):**
-   - Indexed on `title`, `plain_alias`, `diagnostic_code`, `cfr_ref`, `content` with `porter unicode61` tokenizer for fast BM25 keyword & synonym matching.
-3. **`chunks_vec` (`sqlite-vec` `vec0` Virtual Table):**
-   - `embedding FLOAT[384]` generated offline via `fastembed` (`BAAI/bge-small-en-v1.5`, MIT, quantized ONNX).
+   - Indexed on `title`, `plain_alias`, `diagnostic_code`, `cfr_ref`, `content` with `porter unicode61` tokenizer.
+   - **Mandatory Query Expansion:** Strip stopwords and expand lay terms (`"ringing"`, `"buckle"`, `"high blood pressure"`, `"agent orange"`) using a deterministic synonym map + `OR` matching, because those lay terms appear **0 times** in raw 38 CFR Part 4 XML.
+3. **`chunks_vec` (`sqlite-vec` `vec0` Virtual Table — Optional Reranker):**
+   - `embedding FLOAT[384]` generated via `fastembed` (`BAAI/bge-small-en-v1.5`, MIT) when enabled; gracefully falls back to `FTS5 + exact DC + plain_alias` when omitted in minimal installs.
 
 ---
 

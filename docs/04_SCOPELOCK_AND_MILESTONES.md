@@ -1,44 +1,49 @@
 # 04. Scope Lock & Milestones — VA Rating Tool (`VRT`)
 
 **Document ID:** `VRT-SCOPE-004`  
-**Status:** Locked for Phase 0 → Phase 1 Execution
+**Status:** FINALIZED & LOCKED FOR BUILD (No New Features During Implementation)
 
 ---
 
-## 1. Scope Lock (What Is In vs. Out)
+## 1. Finalized Scope Lock (`v1.0.0` Complete Product)
 
-### IN SCOPE — MVP (`v1.0.0`)
-1. **Offline-First Knowledge Base (`vrt_knowledge.db`):**
-   - Full 38 CFR Part 4 (VASRD) ingested from official `ecfr.gov` XML/JSON.
-   - Top 25 most common VA DBQ checklists (Musculoskeletal/Joints, Back/Neck, PTSD/Mental Health, Tinnitus/Hearing, Migraines, Sleep Apnea, Diabetes, Hypertension, Peripheral Neuropathy, GERD, Asthma).
-   - Complete 38 CFR § 3.309(e) + PACT Act Vietnam/Agent Orange presumptive rules.
-2. **Deterministic VA Math Engine:**
-   - Combined Rating (§ 4.25), Bilateral Factor + 2023 exclusion rule (§ 4.26(d)), TDIU threshold check (§ 4.16(a)), Pyramiding warnings (§ 4.14).
-3. **Hybrid RAG + Citation-Locked Gemini Coach:**
-   - SQLite FTS5 + `sqlite-vec` (`bge-small-en-v1.5`) + RRF retrieval.
-   - `google-genai` Structured JSON coach with mandatory `cited_chunk_ids` verification + PII scrubber + full offline fallback.
-4. **Senior-First Guided C&P Exam Wizard (`127.0.0.1` UI):**
-   - 18pt+ WCAG AAA high-contrast UI, 1 question per screen, plain-English explanations, *DeLuca* painful-motion/flare-up prompts.
-   - Printable 1-page **C&P Exam Cheat Sheet** + **Personal Symptom Log** + **Lay Statement Draft**.
+Every feature below is **in scope for the v1.0.0 build** and has a corresponding specification in `docs/` and `pseudocode/`. **No new features will be added once implementation starts.**
 
-### DEFERRED — `v1.1.0` (Post-MVP)
-1. **Offline Voice Input & Read-Aloud:** Bundled `pywhispercpp` (`tiny`/`base` GGML) dictation button + local TTS read-aloud.
-2. **Expanded DBQ & BVA Library:** All 70+ public VA DBQs + curated BVA decision pattern examples.
-3. **Encrypted Local Vault Passphrase UI:** Optional passphrase lock + one-click encrypted backup file for caregivers.
+### Core Capabilities (All In `v1.0.0`)
+1. **Offline-First VA Knowledge Base (`vrt_knowledge.db`):**
+   - Full **38 CFR Part 4 (VASRD)** ingested from official `ecfr.gov` XML/JSON.
+   - **38 CFR Part 3** presumptives (`§§ 3.307, 3.309(e)`), PACT Act expansions (incl. Hypertension & MGUS), secondary service connection (`§ 3.310`), Intent to File (`§ 3.155`), SMC (`§§ 3.350, 3.352`), and Age 55+ / 5-10-20 year protections (`§§ 3.327, 3.344, 3.957, 3.951(b)`).
+   - **Official VA Public DBQ PDFs** (`pypdfium2` + `pdfplumber`) + **M21-1** exam/DBQ adequacy excerpts (`IV.i.3.A/C`, `V.ii.1`) + **CAVC precedent** (*DeLuca*, *Sharp*, *Mitchell*, *Correia*, *Bradley*, *Buie*, *Nieves-Rodriguez*).
+2. **Talk-to-AI + Side-by-Side Document Viewer ("Show Me the Document"):**
+   - **Hybrid RAG:** SQLite **FTS5 (BM25)** + **`sqlite-vec`** (`fastembed` `BAAI/bge-small-en-v1.5`) merged via RRF.
+   - **Citation-Locked Gemini Coach (`google-genai`):** Plain-English answers + structured JSON (`cited_chunk_ids[]`, `verbatim_quotes[]`) verified deterministically against `vrt_knowledge.db`. Works 100% offline with deterministic fallback if no API key is set.
+   - **Side-by-Side Document Viewer:** Automatically displays the cited **DBQ PDF page** (`pypdfium2` PNG with yellow highlight boxes) or **38 CFR / M21-1 text** (`<mark>` highlight + scroll-to-quote) right beside the AI's answer, with 1-click **"Print This Page"**.
+3. **Zero-Typing Full Voice Accessibility (`piper-tts` + `pywhispercpp`):**
+   - **Speech-to-Prompt (STT):** Big **"Tap to Speak"** mic button using offline **`pywhispercpp`** (`MIT`, CPU-only, zero cloud audio).
+   - **Hear Responses (TTS):** Automatic or 1-tap **"Read Aloud"** using offline **`piper-tts`** (`GPL-3.0-or-later`, ~63 MB `medium` English voice served as WAV to `<audio>`), with local-only `SpeechSynthesis` fallback.
+4. **High-Impact Deterministic VA Calculators & Screeners:**
+   - **VA Math (`§ 4.25`):** Exact whole-person remaining-efficiency combined rating + rounding.
+   - **2023 Bilateral Optimization (`§ 4.26(d)`):** Evaluates bilateral subsets and automatically selects the highest legal rating.
+   - **TDIU (`§ 4.16(a)`) & SMC Screener (`§ 3.350`):** Checks **SMC-K** (ED/loss of use, additive), **SMC-S** (100% or single-disability TDIU + ≥ 60% regardless of order), and **SMC-L** (Aid & Attendance).
+   - **Pyramiding Guard (`§ 4.14`)**, **Secondary Condition Explorer (`§ 3.310`)**, and **Intent to File (`§ 3.155`)** date-lock reminder.
+5. **Guided C&P Exam Walkthrough & Large-Print Packet Builder:**
+   - 18pt+ WCAG AAA high-contrast 1-question-per-screen wizard (*DeLuca*/*Sharp* flare-ups, *Correia* ROM/painful motion).
+   - Printable 1-page **C&P Exam Cheat Sheet**, **30-Day Symptom Log**, **Doctor DBQ/Nexus Adequacy Checklist** (M21-1 `IV.i.3.A` & `V.ii.1`), and **Lay Statement Draft (21-4138 style)**.
+   - Encrypted local-only vault (`~/VRT_Data/veteran_vault.db`) + fail-closed PII scrubber before any Gemini call.
 
-### DEFERRED — `v2.0.0` (Future / Optional)
-1. **VA Lighthouse API Integration:** OAuth2-consented read-only import of veteran's existing service history / current ratings (requires VA Developer app approval).
-2. **One-Click Native Installers:** Signed macOS `.app` / Windows `.exe` via `pywebview` + PyInstaller/Briefcase.
+### Explicitly Deferred Beyond `v1.0.0` (Out of Scope)
+- Direct VA Lighthouse OAuth2 account linking / automated VA.gov claim submission (`v2.0`).
+- Local LoRA fine-tuning (not needed; Gemini API + Hybrid RAG is used).
 
 ---
 
-## 2. Phased Milestones & Acceptance Gates
+## 2. Build Milestones & Acceptance Gates
 
-| Milestone | Deliverable | Hard Acceptance Gate (Definition of Done) |
+| Milestone | Deliverable | Hard Acceptance Gate |
 |---|---|---|
-| **M0: Docs & Pseudocode** *(Current)* | Complete `docs/` (PRD, FRD, SRD, Scope, Risks, RAG, UX, Domain, OSS) + complete `pseudocode/` | All 9 docs + 8 pseudocode specs written, reviewed by Ethan, zero placeholder sections. |
-| **M1: Deterministic Core** | `va_math.py`, `presumptives.py`, `pii_scrubber.py` + unit tests | 100% pass on official VA Math & § 4.26(d) test vectors; 100% PII strip rate on synthetic tests; ≥ 25% comment density. |
-| **M2: Corpus & Hybrid RAG** | `ecfr_ingest.py`, `dbq_ingest.py`, `rag_engine.py` + `vrt_knowledge.db` | Official 38 CFR Part 4 parsed cleanly; hybrid RRF retrieval returns exact DC chunks in < 150 ms offline. |
-| **M3: Gemini Coach & Walkthrough** | `gemini_coach.py`, `cp_walkthrough.py` + mock/live tests | 0 unverified citations (fake `chunk_id` rejected deterministically); offline fallback works with 0 network. |
-| **M4: Accessible UI & Packet Export** | `app.py` (`127.0.0.1`), `packet_builder.py`, desktop launcher | Non-tech user journey completed end-to-end; 18pt+ contrast verified; printable Cheat Sheet generated cleanly. |
-| **M5: Hardening & GitHub Release** | `Ethan-da-Tech-Wizard/VA_Rating_Tool` repo + CI + `pre-push` gate | 100% unit/E2E tests green on GitHub Actions; Gitleaks/CodeQL clean; zero secrets/PII. |
+| **M0: Docs & Pseudocode** *(Current)* | Finalized `docs/` (01–09), `pseudocode/` (00–09), `resources/`, GPL-3.0 `LICENSE` | Zero gaps, zero duplicate drafts, all features (including FR-11/12/13 portability, API key switcher & audible guides) locked on paper. |
+| **M1: Deterministic Engines** | `va_math.py` (`§4.25/4.26(d)/4.16`), `smc_screener.py`, `presumptives.py`, `pii_scrubber.py` | 100% pass on official VA Math, Bilateral 2023 exclusion, SMC-K/S/L, & PII strip tests; ≥25% comments. |
+| **M2: Corpus, Hybrid RAG & Doc Renderer** | `ecfr_ingest.py`, `dbq_ingest.py`, `rag_engine.py`, `doc_renderer.py` (`pypdfium2` PNG + highlights) | 38 CFR Pt 4 + DBQs indexed; hybrid RRF < 150 ms; cited DBQ page renders with highlight box. |
+| **M3: Gemini Coach & Voice Loop** | `gemini_coach.py`, `voice_stt.py` (`pywhispercpp`), `voice_tts.py` (`piper-tts`) | Fake `chunk_id` rejected deterministically; offline fallback works; STT/TTS run 100% offline. |
+| **M4: Accessible UI, Walkthrough & Packet** | `app.py` (`127.0.0.1`), `cp_walkthrough.py`, `packet_builder.py`, `local_vault.py`, desktop launcher | 18pt+ WCAG AAA UI; end-to-end voice/doc/print journey passes; zero telemetry. |
+| **M5: Hardening & GitHub Push** | `Ethan-da-Tech-Wizard/VA_Rating_Tool` repo + CI + `magi_github_push_gate.py` | All unit/E2E tests green on GitHub Actions; Gitleaks/CodeQL clean; zero secrets/PII. |

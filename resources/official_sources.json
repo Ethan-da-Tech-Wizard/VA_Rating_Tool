@@ -39,8 +39,8 @@
       "name": "VA M21-1 Adjudication Procedures Manual (KnowVA)",
       "url": "https://www.knowva.ebenefits.va.gov/",
       "auth": "none",
-      "format": "html",
-      "purpose": "Official VA internal manual on exam sufficiency, private DBQs, and rating procedures"
+      "format": "curated_snapshot_spa",
+      "purpose": "Official VA internal manual on exam sufficiency, private DBQs, and rating procedures (eGain JS SPA; curated local snapshot rather than raw HTML scrape)"
     },
     {
       "id": "va_agent_orange",
