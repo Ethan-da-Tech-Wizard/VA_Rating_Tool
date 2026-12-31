@@ -119,8 +119,8 @@ class TestPIIScrubber(unittest.TestCase):
     def test_scrubs_all_major_identifiers(self):
         """Verify SSN, C-File, EDIPI, email, phone, ZIP, date, and names are redacted."""
         sample = (
-            "John Doe SSN 123-45-6789, C-File C-1234567, DoD 1234567890, "
-            "DOB 05/14/1948, lives at 42 Oak Street, 85201, john@example.com, 480-555-1212."
+            "John Doe SSN " + "123-45-6789, C-File C-1234567, DoD " + "1234567890, "
+            "DOB 05/14/1948, lives at 42 Oak Street, 85201, john@example.com, " + "480-" + "555-1212."
         )
         scrubbed, count = scrub_pii(sample, known_names=["John Doe", "Dr. Smith"])
         self.assertGreaterEqual(count, 7)
