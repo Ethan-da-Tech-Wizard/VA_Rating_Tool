@@ -67,6 +67,35 @@ def ensure_knowledge_corpus(app_root: Path) -> Path:
     return db_path
 
 
+def format_startup_banner(url: str, app_root: Path) -> str:
+    """Build a plain-English startup banner for veterans and caregivers.
+
+    Args:
+        url: Loopback URL where VRT is listening (`http://127.0.0.1:{port}`).
+        app_root: Application root folder checked for `PORTABLE_MODE.txt`.
+
+    Returns:
+        Multi-line human-friendly console banner.
+    """
+    # Detect USB portable mode so veterans know where their private notes live.
+    portable = (app_root / "PORTABLE_MODE.txt").is_file()
+    storage_note = (
+        "Portable USB mode: ON (your private notes save inside VRT_Data beside this app)"
+        if portable
+        else "Local storage mode: your private notes stay on this computer only"
+    )
+    # Return plain, reassuring instructions in short sentences.
+    return (
+        "\n============================================================\n"
+        "  VA Rating Tool (VRT) is starting!\n"
+        f"  Open in browser: {url}\n"
+        f"  {storage_note}\n"
+        "  Keep this window open while using VRT.\n"
+        "  Close this window (or press Ctrl+C) when you are finished.\n"
+        "============================================================\n"
+    )
+
+
 def _wait_and_open_browser(url: str, timeout_sec: float = 10.0) -> None:
     """Poll `/api/status` until ready, then open the default web browser once.
 
@@ -104,6 +133,9 @@ def main(open_browser: bool = True) -> None:
     env_port = os.environ.get("VRT_PORT")
     port = int(env_port) if env_port else find_free_loopback_port(DEFAULT_PORT)
     url = f"http://{host}:{port}"
+
+    # Print a clear plain-English banner before starting the web server.
+    print(format_startup_banner(url, app_root), flush=True)
 
     # Launch browser opener on a daemon thread so it triggers right after server binds.
     if open_browser:

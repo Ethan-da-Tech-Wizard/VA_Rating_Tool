@@ -16,7 +16,11 @@ import shutil
 import tempfile
 import unittest
 
-from vrt.launcher import ensure_knowledge_corpus, find_free_loopback_port
+from vrt.launcher import (
+    ensure_knowledge_corpus,
+    find_free_loopback_port,
+    format_startup_banner,
+)
 
 
 class TestVRTLauncherAndPackaging(unittest.TestCase):
@@ -58,6 +62,21 @@ class TestVRTLauncherAndPackaging(unittest.TestCase):
             db_path = ensure_knowledge_corpus(app_root)
             self.assertTrue(db_path.is_file())
             self.assertGreater(db_path.stat().st_size, 0)
+
+    def test_format_startup_banner_detects_portable_mode(self) -> None:
+        """Verify plain-English startup banner detects PORTABLE_MODE.txt cleanly."""
+        # Test both standard local mode and USB PORTABLE_MODE.txt detection.
+        with tempfile.TemporaryDirectory() as tmp:
+            app_root = Path(tmp)
+            # Without PORTABLE_MODE.txt, banner reports local computer storage.
+            local_banner = format_startup_banner("http://127.0.0.1:8765", app_root)
+            self.assertIn("http://127.0.0.1:8765", local_banner)
+            self.assertIn("Local storage mode", local_banner)
+
+            # With PORTABLE_MODE.txt, banner confirms VRT_Data USB mode.
+            (app_root / "PORTABLE_MODE.txt").write_text("portable\n", encoding="utf-8")
+            usb_banner = format_startup_banner("http://127.0.0.1:8765", app_root)
+            self.assertIn("Portable USB mode: ON", usb_banner)
 
 
 # Allow running tests directly via `python3 tests/test_vrt_launcher.py`.
