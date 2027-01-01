@@ -275,6 +275,107 @@ def _helper_html(response: Any) -> str:
     return "".join(parts)
 
 
+def _corpus_status() -> tuple[str | None, int]:
+    """Read the real eCFR issue date and chunk count from resources/vrt_knowledge.db.
+
+    Opens the SQLite corpus in read-only URI mode so status checks never
+    create an empty database file or take a write lock while another request
+    is updating or reading the bundled VA regulation corpus.
+
+    Returns:
+        Tuple of `(ecfr_issue_date, total_chunk_count)`. Returns `(None, 0)`
+        when the database file is absent or unreadable.
+    """
+    from pathlib import Path
+    import sqlite3
+
+    # Resolve relative to package root so tests and portable USB runs find the same DB.
+    db_path = Path(__file__).resolve().parent.parent / "resources" / "vrt_knowledge.db"
+    if not db_path.is_file():
+        return None, 0
+    # Use ?mode=ro URI so read-only media or concurrent readers never block.
+    conn = sqlite3.connect(f"{db_path.as_uri()}?mode=ro", uri=True)
+    try:
+        # corpus_meta tracks the latest Title 38 eCFR snapshot date ingested.
+        row = conn.execute("SELECT value FROM corpus_meta WHERE key = 'ecfr_issue_date'").fetchone()
+        count = conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
+        return (str(row[0]) if row else None), int(count)
+    except sqlite3.Error:
+        # Degrade gracefully if an older schema lacks corpus_meta.
+        return None, 0
+    finally:
+        conn.close()
+
+
+def _helper_doc_cards_html(question: str, chunk_ids: list[str]) -> str:
+    """Render highlighted official 38 CFR / M21-1 document cards for retrieved citations.
+
+    Shows veterans the exact regulatory paragraphs retrieved for their question
+    without making any network requests or exposing raw file paths.
+
+    Args:
+        question: Veteran's plain-language question used to extract highlight terms.
+        chunk_ids: Ordered chunk IDs returned by the helper pipeline.
+
+    Returns:
+        HTML section containing up to three bordered, highlighted document cards,
+        or an empty string if no matching chunks exist in the local database.
+    """
+    from pathlib import Path
+    import sqlite3
+    from vrt.doc_viewer import build_doc_card
+    from vrt.rag import CorpusChunk
+
+    # Skip rendering the section when no citations were attached to the answer.
+    if not chunk_ids:
+        return ""
+    res_dir = Path(__file__).resolve().parent.parent / "resources"
+    db_path = res_dir / "vrt_knowledge.db"
+    if not db_path.is_file():
+        return ""
+    # Open read-only so concurrent helper requests cannot lock the knowledge DB.
+    conn = sqlite3.connect(f"{db_path.as_uri()}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    cards_html: list[str] = ["<h3>Official VA Documents Cited</h3>"]
+    # Highlight up to four meaningful words (>= 4 chars) so key criteria stand out.
+    terms = [w for w in question.split() if len(w) >= 4][:4]
+    try:
+        # Cap at three cards to keep the page readable for older veterans and screen readers.
+        for cid in chunk_ids[:3]:
+            row = conn.execute(
+                "SELECT chunk_id, doc_type, cfr_ref, title, content, pdf_path, page_index, source_url, effective_date, sha256 FROM chunks WHERE chunk_id = ?",
+                (cid,),
+            ).fetchone()
+            if row is None:
+                continue
+            # Rehydrate the full CorpusChunk dataclass required by doc_viewer.
+            chunk = CorpusChunk(
+                chunk_id=row["chunk_id"],
+                doc_type=row["doc_type"],
+                cfr_ref=row["cfr_ref"],
+                title=row["title"],
+                content=row["content"],
+                pdf_path=row["pdf_path"],
+                page_index=row["page_index"],
+                source_url=row["source_url"],
+                effective_date=row["effective_date"] or "",
+                sha256=row["sha256"] or "",
+            )
+            # build_doc_card handles HTML escaping and <mark> highlight wrapping.
+            card = build_doc_card(chunk, resources_dir=res_dir, highlight_phrases=terms)
+            cards_html.append(
+                '<div style="border:2px solid #222;padding:0.75rem;margin:0.75rem 0;background:#fafafa;">'
+                f"<strong>{html.escape(card.cfr_ref)} — {html.escape(card.title)}</strong>"
+                f"<div>{card.html_body}</div>"
+                f'<p><small>Source: {html.escape(card.source_url)}</small></p>'
+                "</div>"
+            )
+    finally:
+        conn.close()
+    # Return empty string if none of the cited IDs resolved in SQLite.
+    return "".join(cards_html) if len(cards_html) > 1 else ""
+
+
 def _key_html(token: str, rows: list[Any]) -> str:
     """Render masked keys and the buttons that change them.
 
@@ -534,6 +635,10 @@ button {{ padding: 0.45rem 0.9rem; cursor: pointer; }}
 <p><label>Passphrase, only if you checked the box <input type="password" name="passphrase" autocomplete="off"></label></p>
 <p><button type="submit">Ask</button></p>
 </form>
+<form method="post" action="/rag/update">
+<input type="hidden" name="token" value="{safe_token}">
+<p><button type="submit">Check for VA Rule Updates (Needs Internet)</button></p>
+</form>
 <h2>Key on this computer</h2>
 <p>The key stays in a file outside this project. The page shows the first four and last four characters.</p>
 <form method="post" action="/keys">
@@ -742,21 +847,33 @@ def create_app() -> FastAPI:
 
     @app.get("/api/rag/search")
     def rag_search(q: str = "") -> JSONResponse:
-        """Search the local FTS5 VA corpus (vrt_knowledge.db) when present."""
-        from pathlib import Path
-        from vrt.rag_engine import search_corpus
+        """Search the local FTS5 VA corpus (vrt_knowledge.db) when present.
 
+        Runs completely offline against the bundled SQLite FTS5 index and
+        returns top-5 matching 38 CFR / M21-1 / PACT Act metadata records.
+
+        Args:
+            q: Free-text or Diagnostic Code query string (e.g. ``6260``).
+
+        Returns:
+            JSONResponse with ``ok`` flag and list of matching ``hits``.
+        """
+        from pathlib import Path
+        import sqlite3
+        from vrt.rag import search_corpus
+
+        # Trim whitespace and short-circuit empty queries without touching SQLite.
         clean_q = q.strip()
         if not clean_q:
             return JSONResponse({"ok": True, "hits": []})
         db_path = Path(__file__).resolve().parent.parent / "resources" / "vrt_knowledge.db"
         if not db_path.is_file():
             return JSONResponse({"ok": True, "hits": [], "note": "Local corpus DB not built yet."})
-        import sqlite3
-
-        conn = sqlite3.connect(db_path)
+        # Open in read-only URI mode so concurrent searches stay lock-free.
+        conn = sqlite3.connect(f"{db_path.as_uri()}?mode=ro", uri=True)
         conn.row_factory = sqlite3.Row
         try:
+            # Cap at top 5 hits to keep API responses fast and focused.
             hits = search_corpus(clean_q, conn, top_k=5)
         finally:
             conn.close()
@@ -770,7 +887,16 @@ def create_app() -> FastAPI:
 
     @app.get("/api/status")
     def status() -> dict[str, Any]:
-        """Tell the truth about what this copy can do."""
+        """Tell the truth about what this copy can do.
+
+        Reports local bundled 38 CFR corpus metadata alongside honest capability
+        flags without opening the encrypted key file or making network calls.
+
+        Returns:
+            Dictionary describing offline mode, key presence, and corpus stats.
+        """
+        # Read eCFR issue date and chunk total from local SQLite only.
+        c_date, c_count = _corpus_status()
         return {
             "ok": True,
             "mode": "OFFLINE_ONLY",
@@ -780,7 +906,8 @@ def create_app() -> FastAPI:
             "stt_ready": False,
             "tts_ready": False,
             "vec_ready": False,
-            "corpus_date": None,
+            "corpus_date": c_date,
+            "corpus_chunks": c_count,
             "plain_message": (
                 "The helper needs the internet and a key. Gemini does not run on this computer. "
                 "This check does not open the key file."
@@ -789,7 +916,14 @@ def create_app() -> FastAPI:
 
     @app.get("/api/guides/{slug}")
     def guide(slug: str) -> JSONResponse:
-        """Return one spoken script by its slug."""
+        """Return one spoken script by its slug.
+
+        Args:
+            slug: URL-safe guide identifier derived from REQUIRED_TITLES.
+
+        Returns:
+            JSONResponse with guide title and script text, or 400 error payload.
+        """
         for title in REQUIRED_TITLES:
             if _slug(title) == slug:
                 return JSONResponse({"ok": True, "title": title, "script": app.state.guides[title], "has_audio": False})
@@ -797,7 +931,15 @@ def create_app() -> FastAPI:
 
     @app.post("/api/rating/calculate")
     async def calculate(request: Request) -> JSONResponse:
-        """Run the percent check from JSON. The token header is required."""
+        """Run the percent check from JSON. The token header is required.
+
+        Args:
+            request: JSON payload with disabilities, flags, and optional service dates.
+
+        Returns:
+            JSONResponse containing computed VA combined rating notes.
+        """
+        # Require per-run token header so local browser scripts cannot cross-post.
         if request.headers.get("x-vrt-token") != app.state.token:
             return _error("bad_token", "This page was opened again. Refresh it and try once more.", "The percent check is still on this computer.")
         payload = await request.json()
@@ -908,14 +1050,15 @@ def create_app() -> FastAPI:
             return _show("This page was opened again. Refresh it and try once more.", status_code=403)
         names = [part.strip() for part in str(form.get("names") or "").split(",") if part.strip()]
         try:
+            q_text = str(form.get("question") or "")
             result = ask_helper(
-                str(form.get("question") or ""),
+                q_text,
                 names,
                 form.get("use_google") == "yes",
                 str(form.get("passphrase") or ""),
                 app.state.llm_caller,
             )
-            extra = _helper_html(result)
+            extra = _helper_html(result) + _helper_doc_cards_html(q_text, list(result.cited_chunk_ids))
             message = ""
         except PrivacyError:
             # The scrubber still saw a high-risk identifier. Do not show a stack trace.
@@ -928,14 +1071,23 @@ def create_app() -> FastAPI:
 
     @app.post("/keys", response_class=HTMLResponse)
     async def keys(request: Request) -> HTMLResponse:
-        """Save, choose, or remove a key. The raw key is not written back onto the page."""
+        """Save, choose, or remove a key. The raw key is not written back onto the page.
+
+        Args:
+            request: Form submission with CSRF token, action, passphrase, and optional key fields.
+
+        Returns:
+            Rendered local page showing updated masked key summaries or a plain error.
+        """
         form = await request.form()
+        # Reject stale or cross-origin form posts without matching per-run token.
         if _refused(form):
             return _show("This page was opened again. Refresh it and try once more.", status_code=403)
         action = str(form.get("action") or "")
         passphrase = str(form.get("passphrase") or "")
         try:
             if action == "add":
+                # Default to free tier unless the user explicitly checked the paid option.
                 tier = "paid" if form.get("tier") == "paid" else "free"
                 rows = save_key(str(form.get("label") or ""), str(form.get("raw_key") or ""), passphrase, tier)
             else:
@@ -952,11 +1104,19 @@ def create_app() -> FastAPI:
 
     @app.post("/notes", response_class=HTMLResponse)
     async def notes_route(request: Request) -> HTMLResponse:
-        """Save or read a note on this computer. The note is not sent to Google."""
+        """Save or read a note on this computer. The note is not sent to Google.
+
+        Args:
+            request: Form submission containing action (save/read), passphrase, and diary fields.
+
+        Returns:
+            Rendered local page displaying decrypted notes or a safe validation message.
+        """
         form = await request.form()
         if _refused(form):
             return _show("This page was opened again. Refresh it and try once more.", status_code=403)
         try:
+            # Validate pain score as a plain integer string before calling the vault.
             pain_text = str(form.get("pain_score") or "0").strip()
             if not pain_text.isdigit():
                 raise ValueError("Type a pain number from 0 to 10.")
@@ -1080,6 +1240,26 @@ def create_app() -> FastAPI:
             f"<pre style=\"white-space:pre-wrap;font-size:20px;\">{html.escape(lay_text)}</pre>"
         )
         return _show("", preview)
+
+    @app.post("/rag/update", response_class=HTMLResponse)
+    async def rag_update(request: Request) -> HTMLResponse:
+        """Refresh the local VA rules database from eCFR & Federal Register."""
+        from pathlib import Path
+        from vrt.rag_updater import run_perpetual_update
+
+        form = await request.form()
+        if _refused(form):
+            return _show("This page was opened again. Refresh it and try once more.", status_code=403)
+        res_dir = Path(__file__).resolve().parent.parent / "resources"
+        try:
+            summary = run_perpetual_update(res_dir / "vrt_knowledge.db", res_dir / "update_sources.json")
+            msg = (
+                f"VA rules are up to date (Title 38 issue {summary.ecfr_issue_date}; "
+                f"{summary.ecfr_sections_updated} eCFR sections, {summary.federal_register_chunks} Federal Register chunks)."
+            )
+        except Exception:
+            msg = "Could not reach ecfr.gov or federalregister.gov right now. Your saved VA rules on this computer still work."
+        return _show(msg)
 
     return app
 

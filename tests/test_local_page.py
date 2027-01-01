@@ -790,6 +790,34 @@ class LocalPage(unittest.TestCase):
         self.assertIn("Your Printable Appointment Sheet", packet.text)
         self.assertIn("21-4138", packet.text)
 
+    def test_status_rag_search_and_helper_doc_cards(self) -> None:
+        """Verify live corpus status, 38 CFR RAG search, and cited doc cards in helper."""
+        # /api/status must expose the real bundled 38 CFR issue date and chunk count.
+        status_resp = self.client.get("/api/status")
+        self.assertEqual(status_resp.status_code, 200)
+        status_data = status_resp.json()
+        self.assertTrue(status_data["corpus_date"])
+        self.assertGreaterEqual(status_data["corpus_chunks"], 400)
+
+        # /api/rag/search must surface DC 6260 from 38 CFR Part 4.
+        rag_resp = self.client.get("/api/rag/search?q=6260")
+        self.assertEqual(rag_resp.status_code, 200)
+        rag_results = rag_resp.json()["hits"]
+        self.assertTrue(any("4.87" in str(item.get("cfr_ref", "")) for item in rag_results))
+
+        # POST /helper must render cited official VA document cards with highlights.
+        helper_resp = self.client.post(
+            "/helper",
+            data={
+                "token": self.app.state.token,
+                "question": "How is tinnitus DC 6260 rated?",
+                "passphrase": "",
+            },
+        )
+        self.assertEqual(helper_resp.status_code, 200)
+        self.assertIn("Official VA Documents Cited", helper_resp.text)
+        self.assertIn("4.87", helper_resp.text)
+
 
 if __name__ == "__main__":
     unittest.main()
