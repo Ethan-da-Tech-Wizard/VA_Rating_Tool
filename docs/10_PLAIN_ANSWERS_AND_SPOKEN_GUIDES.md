@@ -282,3 +282,5 @@ He heard the guide three times. Three copies of the page were saying the same wo
 He, or another person, can speak the walkthrough when the computer voice is annoying. The page offers Computer voice, A person's voice, or No voice. The recording stays on that computer. It is not sent to Google. The computer's own voice is still there for people who want it. No extra voice file is packed into the program. The Lessac voice stays out.
 
 This does not file a claim. A match is not a grant. A miss is not a denial.
+
+Asking for a section number, such as 38 CFR 3.309, opens that saved section from this copy. The print sheet repeats only the words the person typed. It does not write a service story for them. Notes stay on this computer. They are not sent to Google.

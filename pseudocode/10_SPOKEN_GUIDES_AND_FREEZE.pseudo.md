@@ -137,6 +137,23 @@ FUNCTION hear(title):
 
 FUNCTION save_person_voice(clip):
     Store one clip on this computer under the fixed name welcome.
+
+FUNCTION ask_section(question):
+    IF the question names a section such as 3.309 or 4.71a:
+        Open that exact saved section first.
+        Do not treat 4.13 as 4.130.
+    ELSE:
+        Keep the word-search order, including the short herbicide card.
+    Do not call Google unless the box, the key, and a name are present.
+    Notes stay on this computer.
+
+FUNCTION appointment_sheet(words):
+    IF the person typed no story:
+        Ask them to type their own words.
+        Do not write "Started or worsened during military service."
+    ELSE:
+        Print only the words they typed.
+        Leave an empty box as "You left this blank."
     Refuse a missing page token, an empty clip, a script file, and a clip over 8 MB.
     A filename cannot choose a folder.
 ```

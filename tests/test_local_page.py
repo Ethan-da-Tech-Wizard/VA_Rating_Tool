@@ -818,6 +818,73 @@ class LocalPage(unittest.TestCase):
         self.assertIn("Official VA Documents Cited", helper_resp.text)
         self.assertIn("4.87", helper_resp.text)
 
+    def test_named_section_opens_and_sheet_uses_only_typed_words(self) -> None:
+        """A named section opens that rule, and a blank sheet writes no service story."""
+        # 3.309 is the saved section id. Word search alone ranks the short cards first.
+        # 4.13 is a different section from 4.130. The lookup is an exact id.
+        # A condition with no notes must not invent when the condition started.
+        # Words the person typed must come back on the sheet.
+        # The Google box stays clear, so the test double must not run.
+        # Notes on this computer are not part of this question and are not sent.
+        called: list[str] = []
+
+        def spy(api_key: str, model_id: str, prompt: str) -> dict[str, object]:
+            """Record a Google call. Naming a section must not make one.
+
+            Args:
+                api_key: Key the page would have sent.
+                model_id: Model name the page would have sent.
+                prompt: Scrubbed prompt.
+
+            Returns:
+                An empty payload. The test fails if this runs.
+            """
+            called.append(prompt)
+            return {}
+
+        self.app.state.llm_caller = spy
+        section = self.client.post(
+            "/helper",
+            data={"token": self.app.state.token, "question": "38 CFR 3.309"},
+        )
+        self.assertEqual(section.status_code, 200)
+        self.assertEqual(called, [])
+        self.assertIn("Disease subject to presumptive service connection", section.text)
+        self.assertIn("A match is not a grant.", section.text)
+        narrow = self.client.post(
+            "/helper",
+            data={"token": self.app.state.token, "question": "38 CFR 4.13"},
+        )
+        self.assertEqual(narrow.status_code, 200)
+        self.assertIn("Effect of change of diagnosis", narrow.text)
+        mental = narrow.text.find("Schedule of ratings—Mental disorders")
+        if mental >= 0:
+            # 4.130 may still be a later word-search hit. It must not come first.
+            self.assertLess(narrow.text.find("Effect of change of diagnosis"), mental)
+        empty = self.client.post(
+            "/packet",
+            data={"token": self.app.state.token, "condition": "Right Knee Pain"},
+        )
+        self.assertEqual(empty.status_code, 200)
+        self.assertIn("Type your own words. This page will not write the story for you.", empty.text)
+        self.assertNotIn("Started or worsened during military service.", empty.text)
+        own = self.client.post(
+            "/packet",
+            data={
+                "token": self.app.state.token,
+                "condition": "Right Knee Pain",
+                "started": "It began after a fall in 1998.",
+                "facts": "Swelling and buckling 3 times a week on stairs",
+            },
+        )
+        self.assertEqual(own.status_code, 200)
+        self.assertIn("It began after a fall in 1998.", own.text)
+        self.assertIn("Swelling and buckling 3 times a week on stairs", own.text)
+        self.assertIn("Your Printable Appointment Sheet", own.text)
+        self.assertIn("21-4138", own.text)
+        self.assertNotIn("Started or worsened during military service.", own.text)
+        self.assertNotIn("Describe worst-day flare-ups and daily limits.", own.text)
+
 
 if __name__ == "__main__":
     unittest.main()
