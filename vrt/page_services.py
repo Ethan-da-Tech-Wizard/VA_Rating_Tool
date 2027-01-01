@@ -159,6 +159,10 @@ def _excerpt(content: str, question: str) -> str:
         Up to 500 characters. The match sits inside that window when it is present.
     """
     flat = " ".join((content or "").split())
+    # A short rule is shown whole. Cutting it hid the tinnitus rating sentence
+    # when the matched word sat at the end of a 245-character rule.
+    if len(flat) <= 500:
+        return flat
     lowered = flat.lower()
     words = [word for word in question.lower().split() if len(word) >= 3]
     found = -1

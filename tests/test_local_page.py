@@ -432,6 +432,71 @@ class LocalPage(unittest.TestCase):
         self.assertIn("A match is not a grant.", response.text)
         self.assertNotIn("I am fine", response.text)
 
+    def test_held_out_questions_show_the_saved_quote(self) -> None:
+        """Six saved sentences must appear, and Google must not be called."""
+        # The phrases below are copied from the shipped database.
+        # If a phrase is not in that file, this test fails before the page is asked.
+        # Each question is posted with the Google box clear.
+        # The page has to show the sentence, not only the chunk title.
+        # A match line is required on every one of these answers.
+        # The generic exam line must stay off the offline answer.
+        # Ringing must show the single 10 percent tinnitus sentence.
+        # Camp Lejeune must show kidney cancer and New River.
+        # Gulf War must show the undiagnosed rule is not Afghanistan.
+        # The Gulf date in that saved sentence is December 31, 2026.
+        # Herbicide must show the five statute names the regulation print omits.
+        # Hearing must show the Maryland CNC speech test.
+        # Ingram must show the case name and the February 27, 2026 rescission.
+        # None of these six posts may reach the test double.
+        held_out = (
+            (
+                "ringing in my ears",
+                ("Assign only a single 10 percent evaluation for recurrent tinnitus",),
+            ),
+            ("Camp Lejeune kidney", ("Kidney Cancer", "MCAS New River")),
+            ("Gulf War undiagnosed", ("It is not Afghanistan", "December 31, 2026")),
+            ("herbicide hypertension", ("does not name those five", "1116(a)(2)")),
+            ("Maryland CNC", ("Maryland CNC speech discrimination",)),
+            ("Ingram Collins", ("Ingram v. Collins", "91 FR 9712")),
+        )
+        database = Path(__file__).resolve().parents[1] / "resources" / "vrt_knowledge.db"
+        connection = sqlite3.connect(f"{database.resolve().as_uri()}?mode=ro", uri=True)
+        try:
+            stored = " ".join(row[0] for row in connection.execute("SELECT content FROM chunks"))
+        finally:
+            connection.close()
+        for question, quotes in held_out:
+            for quote in quotes:
+                self.assertIn(quote, stored, question)
+        called: list[str] = []
+
+        def spy(api_key: str, model_id: str, prompt: str) -> dict[str, object]:
+            """Record a Google call. These six questions must not make one.
+
+            Args:
+                api_key: Key the page would have sent.
+                model_id: Model name the page would have sent.
+                prompt: Scrubbed prompt.
+
+            Returns:
+                An empty payload. The test fails if this runs.
+            """
+            called.append(prompt)
+            return {}
+
+        self.app.state.llm_caller = spy
+        for question, quotes in held_out:
+            response = self.client.post(
+                "/helper",
+                data={"token": self.app.state.token, "question": question},
+            )
+            self.assertEqual(response.status_code, 200, question)
+            for quote in quotes:
+                self.assertIn(quote, response.text, question)
+            self.assertIn("A match is not a grant.", response.text, question)
+            self.assertNotIn("I am fine", response.text, question)
+        self.assertEqual(called, [])
+
     def test_unknown_words_do_not_invent_a_rule(self) -> None:
         """A word that is not in the snapshots does not get a made-up rule."""
         response = self.client.post(
