@@ -286,11 +286,11 @@ def _corpus_status() -> tuple[str | None, int]:
         Tuple of `(ecfr_issue_date, total_chunk_count)`. Returns `(None, 0)`
         when the database file is absent or unreadable.
     """
-    from pathlib import Path
     import sqlite3
+    from vrt.paths import resource_root
 
-    # Resolve relative to package root so tests and portable USB runs find the same DB.
-    db_path = Path(__file__).resolve().parent.parent / "resources" / "vrt_knowledge.db"
+    # Resolve relative to package or frozen PyInstaller bundle root.
+    db_path = resource_root() / "resources" / "vrt_knowledge.db"
     if not db_path.is_file():
         return None, 0
     # Use ?mode=ro URI so read-only media or concurrent readers never block.
@@ -321,15 +321,15 @@ def _helper_doc_cards_html(question: str, chunk_ids: list[str]) -> str:
         HTML section containing up to three bordered, highlighted document cards,
         or an empty string if no matching chunks exist in the local database.
     """
-    from pathlib import Path
     import sqlite3
     from vrt.doc_viewer import build_doc_card
+    from vrt.paths import resource_root
     from vrt.rag import CorpusChunk
 
     # Skip rendering the section when no citations were attached to the answer.
     if not chunk_ids:
         return ""
-    res_dir = Path(__file__).resolve().parent.parent / "resources"
+    res_dir = resource_root() / "resources"
     db_path = res_dir / "vrt_knowledge.db"
     if not db_path.is_file():
         return ""
@@ -617,10 +617,12 @@ button {{ padding: 0.45rem 0.9rem; cursor: pointer; }}
 <p><button type="submit">Show the exam questions</button></p>
 </form>
 <h2>Print an appointment sheet</h2>
-<p>Type your own notes below to make a large-print 1-page sheet for your VA checkup. Nothing is sent out.</p>
+<p>Type your own words. This page will not write the story for you. Nothing is sent out. This program does not file.</p>
 <form method="post" action="/packet">
 <input type="hidden" name="token" value="{safe_token}">
 <p><label>Condition <input name="condition" maxlength="80"></label></p>
+<p><label>When it started, in your own words <input name="started" maxlength="500"></label></p>
+<p><label>What happens on an ordinary day <input name="daily" maxlength="500"></label></p>
 <p><label>Worst-day symptoms and limits <input name="facts" maxlength="500"></label></p>
 <p><button type="submit">Make my printable sheet</button></p>
 </form>
@@ -858,15 +860,15 @@ def create_app() -> FastAPI:
         Returns:
             JSONResponse with ``ok`` flag and list of matching ``hits``.
         """
-        from pathlib import Path
         import sqlite3
+        from vrt.paths import resource_root
         from vrt.rag import search_corpus
 
         # Trim whitespace and short-circuit empty queries without touching SQLite.
         clean_q = q.strip()
         if not clean_q:
             return JSONResponse({"ok": True, "hits": []})
-        db_path = Path(__file__).resolve().parent.parent / "resources" / "vrt_knowledge.db"
+        db_path = resource_root() / "resources" / "vrt_knowledge.db"
         if not db_path.is_file():
             return JSONResponse({"ok": True, "hits": [], "note": "Local corpus DB not built yet."})
         # Open in read-only URI mode so concurrent searches stay lock-free.
@@ -1208,7 +1210,14 @@ def create_app() -> FastAPI:
 
     @app.post("/packet", response_class=HTMLResponse)
     async def packet(request: Request) -> HTMLResponse:
-        """Render a large-print C&P appointment sheet and lay statement draft."""
+        """Print a sheet that repeats only the words this person typed.
+
+        Args:
+            request: Form with the page token, a condition, and optional notes.
+
+        Returns:
+            The sheet, or a sentence asking them to type their own words.
+        """
         from vrt.packet_builder import build_cp_cheat_sheet_html, build_lay_statement_text
         from vrt.page_services import refuse_dollars
 
@@ -1216,21 +1225,37 @@ def create_app() -> FastAPI:
         if _refused(form):
             return _show("This page was opened again. Refresh it and try once more.", status_code=403)
         cond = str(form.get("condition") or "").strip()
+        # The older box is still named facts. started and daily are the other boxes.
         facts = str(form.get("facts") or "").strip()
+        started = str(form.get("started") or "").strip()
+        daily = str(form.get("daily") or "").strip()
+        # worst is accepted from an older post. The form uses facts for that line.
+        worst = str(form.get("worst") or "").strip()
         try:
-            refuse_dollars(cond)
-            refuse_dollars(facts)
+            # A dollar sign is a pay amount. Pay tables are not stored here.
+            for field in (cond, facts, started, daily, worst):
+                refuse_dollars(field)
         except RuntimeError as exc:
             return _show(str(exc))
         if not cond:
             return _show("Type the condition name first.")
-        safe_facts = facts or "Describe worst-day flare-ups and daily limits."
-        sheet_html = build_cp_cheat_sheet_html(cond, {"My Notes": safe_facts}, [])
+        # An empty story must not be filled in with a service sentence they did not type.
+        if not any((facts, started, daily, worst)):
+            return _show("Type your own words. This page will not write the story for you.")
+        blank = "You left this blank."
+        # The single older box is the worst-day line when the newer box is empty.
+        worst_text = worst or facts or blank
+        notes = facts or worst or daily or started
+        sheet_html = build_cp_cheat_sheet_html(
+            cond,
+            {"My Notes": notes},
+            ["Only the words you typed are on this sheet."],
+        )
         lay_text = build_lay_statement_text(
             cond,
-            "Started or worsened during military service.",
-            safe_facts,
-            safe_facts,
+            started or blank,
+            daily or blank,
+            worst_text,
         )
         preview = (
             "<h2>Your Printable Appointment Sheet</h2>"
@@ -1244,13 +1269,19 @@ def create_app() -> FastAPI:
     @app.post("/rag/update", response_class=HTMLResponse)
     async def rag_update(request: Request) -> HTMLResponse:
         """Refresh the local VA rules database from eCFR & Federal Register."""
-        from pathlib import Path
+        from vrt.paths import is_writable_dir, resource_root
         from vrt.rag_updater import run_perpetual_update
 
         form = await request.form()
         if _refused(form):
             return _show("This page was opened again. Refresh it and try once more.", status_code=403)
-        res_dir = Path(__file__).resolve().parent.parent / "resources"
+        res_dir = resource_root() / "resources"
+        # Frozen .app / Program Files bundles may be read-only; refuse gracefully instead of crashing.
+        if not is_writable_dir(res_dir):
+            return _show(
+                "This bundled app folder is read-only. Your built-in VA rules still work offline; "
+                "install the latest app update or run in a writable folder to download rule updates."
+            )
         try:
             summary = run_perpetual_update(res_dir / "vrt_knowledge.db", res_dir / "update_sources.json")
             msg = (

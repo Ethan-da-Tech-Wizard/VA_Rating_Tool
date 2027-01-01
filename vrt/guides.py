@@ -39,6 +39,8 @@ REQUIRED_TITLES = [
     "Intent to file",
 ]
 
+from vrt.paths import resource_root
+
 # Same shape the GitHub push gate uses for a phone number. A script must not match.
 _PHONE = re.compile(
     r"(?<!\d)(?:\+?1[-.\s])?(?:\(\d{3}\)\s*|\d{3}[-.\s])\d{3}[-.\s]\d{4}(?!\d)"
@@ -52,8 +54,8 @@ def plain_answers_path() -> Path:
     Returns:
         Absolute path of docs/10_PLAIN_ANSWERS_AND_SPOKEN_GUIDES.md.
     """
-    # parents[1] is the repository root: vrt/guides.py -> VA_Rating_Tool.
-    return Path(__file__).resolve().parents[1] / "docs" / "10_PLAIN_ANSWERS_AND_SPOKEN_GUIDES.md"
+    # resource_root() resolves sys._MEIPASS when frozen, else VA_Rating_Tool root.
+    return resource_root() / "docs" / "10_PLAIN_ANSWERS_AND_SPOKEN_GUIDES.md"
 
 
 def load_spoken_guides(doc_path: Path | None = None) -> dict[str, str]:

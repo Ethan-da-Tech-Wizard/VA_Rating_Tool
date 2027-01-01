@@ -18,6 +18,7 @@ not quote the saved rule. This module does not listen on a port.
 from __future__ import annotations
 
 import os
+import re
 import sqlite3
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -29,14 +30,23 @@ from vrt.coach import (
 )
 from vrt.ingest import ingest_static_snapshots
 from vrt.key_manager import KeySummary, LocalKeyManager
+from vrt.paths import app_exec_dir, resource_root
 from vrt.privacy import PrivacyError
-from vrt.rag import search_corpus
+from vrt.rag import CorpusChunk, search_corpus
 from vrt.vault import LocalVeteranVault
 from vrt.walkthrough import GapFeedback, QuestionCard, evaluate_practice_answer, get_walkthrough_cards
 
 
-# The project folder is the git repo. A key file there can be committed by mistake.
-_PROJECT_ROOT = Path(__file__).resolve().parents[1]
+# The project/bundle folder. A key file there can be committed or overwritten on upgrade.
+_PROJECT_ROOT = resource_root()
+_EXEC_ROOT = app_exec_dir()
+# A section token is 3.309 or 4.71a. The trailing boundary stops 4.13 from matching 4.130.
+_SECTION_TOKEN = re.compile(r"\b(\d{1,2}\.\d+[a-z]?)\b", re.IGNORECASE)
+# Column order matches CorpusChunk. The id lookup uses this list and nothing else.
+_CHUNK_COLUMNS = (
+    "chunk_id, doc_type, cfr_ref, title, content, "
+    "pdf_path, page_index, effective_date, source_url, sha256"
+)
 
 
 def refuse_dollars(text: str) -> None:
@@ -69,8 +79,13 @@ def data_dir() -> Path:
     # Tests point this at a temp folder. The running page uses the home folder.
     path = Path(raw).expanduser() if raw else Path.home() / "VRT_Data"
     path = path.resolve()
-    # Never create the key file next to the source that gets pushed.
-    if path == _PROJECT_ROOT or _PROJECT_ROOT in path.parents:
+    # Never create the key file next to the source or inside a bundled .app/.exe folder.
+    if (
+        path == _PROJECT_ROOT
+        or _PROJECT_ROOT in path.parents
+        or path == _EXEC_ROOT
+        or _EXEC_ROOT in path.parents
+    ):
         raise RuntimeError("The key file cannot sit inside the project folder.")
     path.mkdir(parents=True, exist_ok=True)
     try:
@@ -125,13 +140,14 @@ def _shipped_connection() -> sqlite3.Connection:
     Returns:
         Connection the caller closes. The file is opened read-only.
     """
-    db_path = _PROJECT_ROOT / "resources" / "vrt_knowledge.db"
+    res_dir = resource_root() / "resources"
+    db_path = res_dir / "vrt_knowledge.db"
     if db_path.is_file():
         # Read-only so a question cannot write the shared database.
         return sqlite3.connect(f"{db_path.as_uri()}?mode=ro", uri=True)
     # In memory so a missing database does not create a file in the project.
     connection = sqlite3.connect(":memory:")
-    ingest_static_snapshots(_PROJECT_ROOT / "resources", connection)
+    ingest_static_snapshots(res_dir, connection)
     return connection
 
 
@@ -200,6 +216,64 @@ def _show_saved_text(result: CoachResponse, chunks: list[Any], question: str) ->
     return result
 
 
+def _named_section_chunks(question: str, connection: sqlite3.Connection) -> list[CorpusChunk]:
+    """Open the official section when the question names its number.
+
+    Word search ranks a short snapshot above a long section. A question
+    that says 3.309 must show that saved section, not only the short card.
+
+    Args:
+        question: The question typed on this computer.
+        connection: Open read-only connection. The caller closes it.
+
+    Returns:
+        Official sections in the order the numbers were typed. A missing
+        number is skipped. 4.13 does not return 4.130.
+    """
+    found: list[CorpusChunk] = []
+    seen: set[str] = set()
+    for match in _SECTION_TOKEN.finditer(question or ""):
+        # Stored ids are lowercase, including a letter suffix such as 3.320a.
+        section = match.group(1).lower()
+        for prefix in ("cfr_pt3", "cfr_pt4"):
+            chunk_id = f"{prefix}:{section}"
+            if chunk_id in seen:
+                continue
+            # Exact id. A LIKE pattern would treat 4.13 as the start of 4.130.
+            row = connection.execute(
+                f"SELECT {_CHUNK_COLUMNS} FROM chunks WHERE chunk_id = ?",
+                (chunk_id,),
+            ).fetchone()
+            if row is None:
+                continue
+            found.append(CorpusChunk(*row))
+            seen.add(chunk_id)
+    return found
+
+
+def _official_first(question: str, connection: sqlite3.Connection) -> list[CorpusChunk]:
+    """Put a named section ahead of the word-search hits.
+
+    A question with no section number keeps the word-search order. That is
+    how the short herbicide card stays ahead of the long regulation print.
+
+    Args:
+        question: The question typed on this computer.
+        connection: Open read-only connection.
+
+    Returns:
+        Named sections first, then the other hits, with no duplicate id.
+    """
+    ranked = search_corpus(question, connection)
+    named = _named_section_chunks(question, connection)
+    if not named:
+        # No section number was typed, so the short snapshot may stay first.
+        return ranked
+    named_ids = {chunk.chunk_id for chunk in named}
+    # Keep the word-search order after the section the person asked to open.
+    return named + [chunk for chunk in ranked if chunk.chunk_id not in named_ids]
+
+
 def ask_helper(
     question: str,
     names: list[str],
@@ -231,8 +305,8 @@ def ask_helper(
         raise ValueError("Type a question.")
     connection = _shipped_connection()
     try:
-        # Word search over the database that ships with this copy. No embedding file.
-        chunks = search_corpus(question, connection)
+        # A named section is opened first. Other questions stay on word search.
+        chunks = _official_first(question, connection)
     finally:
         connection.close()
     # The box is the switch. A stored key does nothing until it is checked.
