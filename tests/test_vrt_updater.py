@@ -102,6 +102,44 @@ class TestVRTPerpetualUpdater(unittest.TestCase):
             conn.close()
             self.assertTrue(any("Sleep Apnea" in h.content for h in hits))
 
+    def test_bundled_knowledge_db_contains_full_cfr_parts_3_and_4(self) -> None:
+        """Verify bundled resources/vrt_knowledge.db holds the full 38 CFR Part 3 & 4 corpus."""
+        # Open the bundled repository database in read-only URI mode.
+        # Guarantees we inspect the shipped corpus without mutating timestamps or WAL state.
+        db_path = Path(__file__).resolve().parent.parent / "resources" / "vrt_knowledge.db"
+        self.assertTrue(db_path.is_file())
+        conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+        try:
+            # Must contain >= 400 chunks (full federal regulations, never an 18-chunk stub).
+            total = conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
+            self.assertGreaterEqual(total, 400)
+
+            # Verify core 38 CFR Part 3 & Part 4 regulatory sections are present with full text.
+            # Covers painful motion, musculoskeletal, ear/tinnitus, sleep apnea, SMC-K, PTSD, PACT Act.
+            required_sections = (
+                "cfr_pt4:4.59",
+                "cfr_pt4:4.71a",
+                "cfr_pt4:4.87",
+                "cfr_pt4:4.97",
+                "cfr_pt4:4.115b",
+                "cfr_pt4:4.130",
+                "cfr_pt3:3.320",
+            )
+            # Assert each section exists and is not truncated.
+            # Every section must exceed 500 chars to ensure full rules rather than summaries.
+            for chunk_id in required_sections:
+                # Query exact chunk_id length directly from bundled SQLite store.
+                row = conn.execute(
+                    "SELECT length(content) FROM chunks WHERE chunk_id = ?",
+                    (chunk_id,),
+                ).fetchone()
+                # Fail loudly if any core federal regulation section is missing or empty.
+                self.assertIsNotNone(row, f"Missing official regulation section {chunk_id}")
+                self.assertGreater(row[0], 500, f"Truncated section {chunk_id}")
+        finally:
+            # Close read-only SQLite handle cleanly.
+            conn.close()
+
 
 # Allow running tests directly via `python3 tests/test_vrt_updater.py`.
 if __name__ == "__main__":
