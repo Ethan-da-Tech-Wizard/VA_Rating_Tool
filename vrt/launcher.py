@@ -21,13 +21,11 @@ import os
 from pathlib import Path
 import shutil
 import socket
-import subprocess
 import sys
 import threading
 import time
 from typing import List, Optional
 import urllib.request
-import webbrowser
 
 from vrt.app import bind_host, create_app
 from vrt.paths import app_exec_dir, is_frozen, is_writable_dir, resource_root
@@ -172,8 +170,13 @@ def _wait_until_ready(url: str, timeout_sec: float = 12.0) -> bool:
 
 
 def _launch_desktop_window(url: str, server: object) -> None:
-    """Open VRT as a real desktop window (`pywebview` -> `--app=` -> browser fallback)."""
-    # Tier 1: Native OS WebView window (`pywebview`) unless explicitly disabled.
+    """Open the VA Rating Tool in its own window. Never open a browser tab.
+
+    Args:
+        url: Loopback address used inside the app window.
+        server: Uvicorn server. It stops when the window closes.
+    """
+    # The app window is the product. A browser tab is not handed to anyone.
     if os.environ.get("VRT_NO_WEBVIEW") != "1":
         try:
             import webview  # type: ignore[import-not-found]
@@ -191,21 +194,12 @@ def _launch_desktop_window(url: str, server: object) -> None:
         except Exception:
             pass
 
-    # Tier 2: Chromeless standalone app window (`--app=...`) without tabs or URL bar.
-    app_browser = find_app_browser_binary()
-    if app_browser:
-        proc = subprocess.Popen(build_app_window_command(app_browser, url))
-        proc.wait()
-        setattr(server, "should_exit", True)
-        return
-
-    # Tier 3: Last-resort default browser fallback if neither webview nor --app exists.
-    webbrowser.open(url)
-    try:
-        while not getattr(server, "should_exit", False):
-            time.sleep(0.5)
-    except KeyboardInterrupt:
-        setattr(server, "should_exit", True)
+    # Do not open Chrome, Edge, or the system browser. That is the website path.
+    print(
+        "The VA Rating Tool window did not open. Use the VA Rating Tool app on this computer.",
+        flush=True,
+    )
+    setattr(server, "should_exit", True)
 
 
 def main(open_browser: bool = True) -> None:
