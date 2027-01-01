@@ -17,10 +17,13 @@ import tempfile
 import unittest
 
 from vrt.launcher import (
+    build_app_window_command,
     ensure_knowledge_corpus,
+    find_app_browser_binary,
     find_free_loopback_port,
     format_startup_banner,
 )
+from vrt.paths import app_exec_dir, is_frozen, resource_root
 
 
 class TestVRTLauncherAndPackaging(unittest.TestCase):
@@ -77,6 +80,27 @@ class TestVRTLauncherAndPackaging(unittest.TestCase):
             (app_root / "PORTABLE_MODE.txt").write_text("portable\n", encoding="utf-8")
             usb_banner = format_startup_banner("http://127.0.0.1:8765", app_root)
             self.assertIn("Portable USB mode: ON", usb_banner)
+
+    def test_desktop_app_window_command_and_frozen_paths(self) -> None:
+        """Verify chromeless --app= command, PyInstaller args, and path helpers."""
+        # Chromeless app command uses --app= without opening a regular browser tab.
+        cmd = build_app_window_command("/Applications/Google Chrome.app", "http://127.0.0.1:8765")
+        self.assertEqual(
+            cmd,
+            ["/Applications/Google Chrome.app", "--app=http://127.0.0.1:8765", "--window-size=1200,820"],
+        )
+        # Path helpers report source checkout cleanly when not frozen.
+        self.assertFalse(is_frozen())
+        self.assertTrue((resource_root() / "resources" / "vrt_knowledge.db").is_file())
+        self.assertTrue(app_exec_dir().is_dir())
+
+        # Cross-OS PyInstaller build args bundle vrt_knowledge.db and --windowed mode.
+        from scripts.build_desktop_app import build_pyinstaller_args
+
+        win_args = build_pyinstaller_args(resource_root(), platform_name="win32")
+        self.assertIn("--windowed", win_args)
+        self.assertIn("--onedir", win_args)
+        self.assertTrue(any("vrt_knowledge.db;resources" in a for a in win_args))
 
 
 # Allow running tests directly via `python3 tests/test_vrt_launcher.py`.
