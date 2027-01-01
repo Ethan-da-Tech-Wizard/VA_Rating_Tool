@@ -92,6 +92,25 @@ WALKTHROUGH_DECKS: Dict[str, List[QuestionCard]] = {
             cfr_ref="38 CFR § 4.130",
         ),
     ],
+    # Hearing & Tinnitus deck covers 38 CFR § 4.87 DC 6260 and § 4.85 puretone/speech thresholds.
+    "hearing_tinnitus": [
+        # Card 1: Constant vs intermittent ringing/buzzing under DC 6260.
+        QuestionCard(
+            question_id="ear_tinnitus_constant",
+            plain_prompt="Is the ringing, buzzing, or hissing in your ears constant or does it come and go?",
+            why_va_asks="38 CFR § 4.87 DC 6260 evaluates recurrent or constant subjective tinnitus linked to service.",
+            example_phrasing="Example: 'The high-pitched ringing in both ears is constant every day and keeps me awake.'",
+            cfr_ref="38 CFR § 4.87, DC 6260",
+        ),
+        # Card 2: Noise exposure & speech understanding in crowds (§ 4.85).
+        QuestionCard(
+            question_id="ear_noise_speech",
+            plain_prompt="What loud noises (weapons, engines, flight line, machinery) were you around in service, and do you miss words in groups?",
+            why_va_asks="Audiologists test puretone thresholds and Maryland CNC word recognition under 38 CFR § 4.85.",
+            example_phrasing="Example: 'I worked on flight-line jet engines without ear protection and ask people to repeat themselves.'",
+            cfr_ref="38 CFR § 4.85 & § 4.87",
+        ),
+    ],
     # Systemic deck covers migraines, asthma, IBS, diabetes, and medication side effects.
     "systemic": [
         # Card 1: Prostrating attack / episode frequency.
@@ -142,6 +161,9 @@ def pick_deck_for_condition(condition_query: str) -> str:
     # Route trauma, mood, panic, sleep, and MST queries to the § 4.130 deck.
     if any(w in q for w in ("ptsd", "anxiety", "depress", "mental", "panic", "mst", "sleep", "nightmare")):
         return "mental_health"
+    # Route hearing, ringing, ear, and tinnitus queries to the DC 6260 / § 4.85 deck.
+    if any(w in q for w in ("tinnitus", "ringing", "buzzing", "ear", "hearing", "deaf")):
+        return "hearing_tinnitus"
     # Route joint, spine, and mobility queries to the DeLuca/Sharp/Mitchell deck.
     if any(w in q for w in ("knee", "back", "spine", "shoulder", "hip", "ankle", "neck", "joint", "arthritis", "buckle")):
         return "musculoskeletal"

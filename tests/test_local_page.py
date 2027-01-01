@@ -697,6 +697,34 @@ class LocalPage(unittest.TestCase):
             },
         )
 
+    def test_tinnitus_walkthrough_packet_and_slower_again_controls(self) -> None:
+        """Verify tinnitus exam deck, printable appointment sheet, and Slower/Again buttons."""
+        home = self.client.get("/")
+        self.assertEqual(home.status_code, 200)
+        self.assertIn('id="slower"', home.text)
+        self.assertIn('id="again"', home.text)
+
+        # Tinnitus query must return DC 6260 hearing/tinnitus questions, not migraines.
+        exam = self.client.post(
+            "/exam",
+            data={"token": self.app.state.token, "condition": "tinnitus", "practice": "Constant ringing daily"},
+        )
+        self.assertEqual(exam.status_code, 200)
+        self.assertIn("6260", exam.text)
+
+        # Printable appointment sheet + Lay statement route must render cleanly.
+        packet = self.client.post(
+            "/packet",
+            data={
+                "token": self.app.state.token,
+                "condition": "Right Knee Pain",
+                "facts": "Swelling and buckling 3 times a week on stairs",
+            },
+        )
+        self.assertEqual(packet.status_code, 200)
+        self.assertIn("Your Printable Appointment Sheet", packet.text)
+        self.assertIn("21-4138", packet.text)
+
 
 if __name__ == "__main__":
     unittest.main()

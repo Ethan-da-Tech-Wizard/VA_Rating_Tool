@@ -466,7 +466,9 @@ button {{ padding: 0.45rem 0.9rem; cursor: pointer; }}
 <p id="welcome">{welcome}</p>
 <p>
 <button type="button" id="hear">Hear</button>
+<button type="button" id="slower">Slower</button>
 <button type="button" id="pause">Pause</button>
+<button type="button" id="again">Again</button>
 <button type="button" id="print">Print this page</button>
 </p>
 <h2>Who speaks</h2>
@@ -512,6 +514,14 @@ button {{ padding: 0.45rem 0.9rem; cursor: pointer; }}
 <p><label>Condition <input name="condition" maxlength="80"></label></p>
 <p><label>Practice answer, if you want a check <input name="practice" maxlength="400"></label></p>
 <p><button type="submit">Show the exam questions</button></p>
+</form>
+<h2>Print an appointment sheet</h2>
+<p>Type your own notes below to make a large-print 1-page sheet for your VA checkup. Nothing is sent out.</p>
+<form method="post" action="/packet">
+<input type="hidden" name="token" value="{safe_token}">
+<p><label>Condition <input name="condition" maxlength="80"></label></p>
+<p><label>Worst-day symptoms and limits <input name="facts" maxlength="500"></label></p>
+<p><button type="submit">Make my printable sheet</button></p>
 </form>
 <h2>Ask a question</h2>
 <p>{helper}</p>
@@ -578,7 +588,7 @@ Array.prototype.forEach.call(document.querySelectorAll("input[name='voice-mode']
     stopVoices();
   }});
 }});
-function speakOnce() {{
+function speakOnce(rateVal, restart) {{
   var mode = chosenMode();
   localStorage.setItem("vrt-voice-mode", mode);
   stopVoices();
@@ -590,17 +600,24 @@ function speakOnce() {{
   }}
   if (mode === "person") {{
     var person = document.getElementById("person-voice");
-    if (person && person.getAttribute("src")) {{ person.play(); return; }}
+    if (person && person.getAttribute("src")) {{
+      if (restart) person.currentTime = 0;
+      person.playbackRate = rateVal && rateVal < 0.8 ? 0.75 : 1.0;
+      person.play();
+      return;
+    }}
     if (note) note.textContent = "No recording yet. The words stay on the screen.";
     return;
   }}
   if (!window.speechSynthesis) return;
   var utter = new SpeechSynthesisUtterance(document.getElementById("welcome").innerText);
-  utter.rate = 0.9;
+  utter.rate = rateVal || 0.9;
   window.speechSynthesis.speak(utter);
 }}
-document.getElementById("hear").addEventListener("click", speakOnce);
+document.getElementById("hear").addEventListener("click", function () {{ speakOnce(0.9, false); }});
+document.getElementById("slower").addEventListener("click", function () {{ speakOnce(0.7, false); }});
 document.getElementById("pause").addEventListener("click", stopVoices);
+document.getElementById("again").addEventListener("click", function () {{ speakOnce(0.9, true); }});
 document.getElementById("print").addEventListener("click", function () {{ window.print(); }});
 var recordButton = document.getElementById("record-voice");
 var stopButton = document.getElementById("stop-record");
@@ -1028,6 +1045,41 @@ def create_app() -> FastAPI:
             return HTMLResponse("No recording is saved for that guide. The words stay on the screen.", status_code=404)
         media = _VOICE_TYPES.get(found.suffix.lower(), "application/octet-stream")
         return FileResponse(found, media_type=media)
+
+    @app.post("/packet", response_class=HTMLResponse)
+    async def packet(request: Request) -> HTMLResponse:
+        """Render a large-print C&P appointment sheet and lay statement draft."""
+        from vrt.packet_builder import build_cp_cheat_sheet_html, build_lay_statement_text
+        from vrt.page_services import refuse_dollars
+
+        form = await request.form()
+        if _refused(form):
+            return _show("This page was opened again. Refresh it and try once more.", status_code=403)
+        cond = str(form.get("condition") or "").strip()
+        facts = str(form.get("facts") or "").strip()
+        try:
+            refuse_dollars(cond)
+            refuse_dollars(facts)
+        except RuntimeError as exc:
+            return _show(str(exc))
+        if not cond:
+            return _show("Type the condition name first.")
+        safe_facts = facts or "Describe worst-day flare-ups and daily limits."
+        sheet_html = build_cp_cheat_sheet_html(cond, {"My Notes": safe_facts}, [])
+        lay_text = build_lay_statement_text(
+            cond,
+            "Started or worsened during military service.",
+            safe_facts,
+            safe_facts,
+        )
+        preview = (
+            "<h2>Your Printable Appointment Sheet</h2>"
+            "<p><button type=\"button\" onclick=\"window.print()\">Print this sheet now</button></p>"
+            f"{sheet_html}"
+            "<h3>Lay Statement Draft (VA Form 21-4138 Style)</h3>"
+            f"<pre style=\"white-space:pre-wrap;font-size:20px;\">{html.escape(lay_text)}</pre>"
+        )
+        return _show("", preview)
 
     return app
 
